@@ -6,7 +6,7 @@
 
 Race your horses home in a modern online take on Ludo / Parcheesi. Draw powerful Rune cards, plant invisible traps on the track, and spoof who placed them so nobody knows who to trust.
 
-**Play now:** [https://rune-race.onrender.com](https://rune-race.onrender.com)
+**Run it yourself:** one command, no cloud account, no database to install — see [Self-hosting](#self-hosting).
 
 ---
 
@@ -34,37 +34,39 @@ Race your horses home in a modern online take on Ludo / Parcheesi. Draw powerful
 
 Full design rules: [`docs/rune-specs.md`](./docs/rune-specs.md) · early concept notes: [`docs/proposal.md`](./docs/proposal.md)
 
-## Self-hosting (quick start)
+## Self-hosting
 
-Run the full stack locally:
+Rune Race runs as **one Node process**: it serves the web app, the API and Socket.IO, and keeps accounts, coins and items in a single SQLite file. Friends on the same network (LAN, Tailscale, ZeroTier…) just open the address it prints.
 
-**Requirements:** Node.js ≥ 20, [pnpm](https://pnpm.io) ≥ 11, and a [Supabase](https://supabase.com) project (Auth + Postgres).
+**From source** — requires Node.js ≥ 22.13 and [pnpm](https://pnpm.io):
 
 ```bash
 git clone https://github.com/<your-org>/rune-race.git
 cd rune-race
-cp .env.example .env
-# Fill Supabase + origin values in .env
 pnpm install
-pnpm dev
+pnpm start
 ```
 
-Then open:
+```
+Rune Race is running.
+  This computer:  http://localhost:3000
+  Other devices:  http://192.168.1.20:3000
+  Data folder:    ./data
+```
 
-| Service | URL |
-|---------|-----|
-| Web client | http://localhost:5173 |
-| Game server | http://localhost:3000 |
-| Admin (optional) | http://localhost:5174 |
+**Docker:** `docker compose up -d --build`
 
-For production on Render (static web + API/WebSocket), see [`DEPLOY.md`](./DEPLOY.md) and [`render.yaml`](./render.yaml).
+**No install (Windows):** `pnpm package:portable` makes a zip with Node included; unzip and run `start.bat`.
+
+Back up the whole data folder (`rune-race.db` **and** `auth-secret`). There is no email, so forgotten passwords are reset by the host: `pnpm reset-password <username>`. Full guide, all settings, backups and Docker details: [`docs/self-hosting.md`](./docs/self-hosting.md).
+
+Development: `pnpm dev` (web on :5173 with hot reload, server on :3000).
 
 ## Monorepo layout
 
 ```
 apps/web          # React + Vite + React Three Fiber client
-apps/server       # Fastify + Socket.IO API
-apps/admin        # Operator console
+apps/server       # Fastify + Socket.IO API, SQLite storage, serves the web build
 packages/shared   # Shared types & protocol
 packages/game-engine
 packages/bot-ai
@@ -91,9 +93,9 @@ Contact: [runerace.team@gmail.com](mailto:runerace.team@gmail.com)
 
 ## Disclaimer
 
-**[https://rune-race.onrender.com](https://rune-race.onrender.com) is the only official hosted Rune Race instance.**
+The original hosted instance (`rune-race.onrender.com`) is no longer maintained; this project is now meant to be run by whoever wants to play it.
 
-This repository is provided **as-is**, without warranty of any kind. JJ & Co. is not responsible for availability, security, data handling, or behavior of any other self-hosted or third-party deployments built from this code.
+This repository is provided **as-is**, without warranty of any kind. JJ & Co. is not responsible for availability, security, data handling, or behavior of any deployment built from this code. Whoever runs a server is responsible for the accounts and data stored on it.
 
 ## License
 

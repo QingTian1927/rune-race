@@ -27,8 +27,8 @@ Vite + React + TypeScript client for **Rune Race** — 3D board, lobby, rune car
 - **3D:** React Three Fiber, drei, Three.js
 - **Rules:** `@rune-race/game-engine` (re-exported from `mock/mockGameEngine.ts`)
 - **Protocol:** `@rune-race/shared`
-- **Auth:** Supabase (email, Google, anonymous)
-- **Dev proxy:** `/api` and `/socket.io` → `localhost:3000` (`vite.config.ts`)
+- **Auth:** local accounts on the game server (guest, or username + password); session in `lib/authClient.ts`
+- **Dev proxy:** `/api` and `/socket.io` → `localhost:3000` (`vite.config.mts`); in production the server serves the build
 
 ## Rendering capabilities
 
@@ -81,7 +81,7 @@ apps/web/src/
 │   ├── useUiSoundEffects.ts
 │   └── useAudioSettings.ts
 └── lib/
-    ├── api.ts, socket.ts, playerSession.ts, supabase.ts
+    ├── api.ts, socket.ts, playerSession.ts, authClient.ts
     ├── audio/              # audioManager, catalog, UI targets
     ├── boardImpact.ts      # impact puff kinds + onImpact hook surface
     ├── dicePresentation.ts, tokenMotion.ts, runeAssets.ts

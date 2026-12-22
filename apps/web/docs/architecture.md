@@ -9,8 +9,8 @@ Defined in `apps/web/src/App.tsx`:
 | `/` | `LandingPage` | Marketing landing (static) |
 | `/play` | `PlayPage` | Create/join room, public list, matchmaking hub |
 | `/guide` | `GuidePage` | Static gameplay / rune guide |
-| `/auth/login` | `AuthLoginPage` | Supabase login + guest sign-in |
-| `/auth/signup` | `AuthSignupPage` | Supabase registration |
+| `/auth/login` | `AuthLoginPage` | Username + password login (merges the device's guest) |
+| `/auth/signup` | `AuthSignupPage` | Registration (upgrades the current guest in place) |
 | `/profile/edit` | `ProfileEditPage` | Own profile editor |
 | `/profile/:profileId` | `ProfileViewPage` | Public profile view |
 | `/shop` | `ShopPage` | Coin shop for house skins (3D preview) |
@@ -138,7 +138,7 @@ Subscribes to `lobby:snapshot` and removal events; emits lobby commands; joins o
 
 Does **not** leave on unmount (explicit leave buttons + server disconnect grace only). Uses `retainLobbyOnUnmount` when entering a game.
 
-When a Supabase access token is available, passes it to `lib/socket.ts` for handshake auth.
+When an account token is available, passes it to `lib/socket.ts` for handshake auth.
 
 ### `useGameSocket(gameId, playerId, authToken?, lobbyPresence?)`
 
@@ -148,7 +148,7 @@ Exposes rune intents: `drawCards`, `finishDraw`, `placeMarker`, `chooseSwap`.
 
 Re-emits `lobby:join` when `lobbyPresence` is set so the client stays in the lobby room while in `/game/:gameId` (chat + removal events).
 
-The hook also accepts the optional Supabase access token so authenticated and anonymous sessions stay aligned with the socket handshake.
+The hook also accepts the optional account token so authenticated sessions (guest or registered) stay aligned with the socket handshake.
 
 ### `useRoomChat(lobbyId, playerId, authToken?)`
 
@@ -189,9 +189,10 @@ Reads/writes `rune-race-audio-volume`; wired into `GameSettingsOverlay` from `Ga
 ## Configuration
 
 - `config.ts`: `API_BASE = import.meta.env.VITE_API_URL ?? ''`
-- Empty `API_BASE` → same-origin; Vite proxies `/api` and `/socket.io` to port 3000.
-- `vite.config.ts`: `envDir` → repo root (shared `.env` with server).
-- `lib/supabase.ts`: `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
+- Empty `API_BASE` → same-origin: in production the server serves the page, `/api` and `/socket.io`; in dev Vite proxies them to port 3000.
+- `vite.config.mts`: `envDir` → repo root (shared `.env` with server); prerenders the marketing routes.
+- `lib/authClient.ts`: the account session (no Vite env needed).
+- `main.tsx` hydrates only routes listed in `lib/prerenderPaths.ts`; other routes render client-side (the shell `index.html` carries the prerendered landing page).
 - `lib/socket.ts`: `emitLeaveLobby`, `retainLobbyOnUnmount`, `LOBBY_RETAIN_SESSION_KEY`.
 
 ## Dev-only features

@@ -7,12 +7,12 @@ How the **web app** (`apps/web`) connects to this server today.
 | Path | Page | Socket / HTTP |
 |------|------|----------------|
 | `/` | `LandingPage` | Marketing (static) |
-| `/play` | `PlayPage` | HTTP rooms + matchmaking + feature flags |
+| `/play` | `PlayPage` | HTTP rooms + matchmaking |
 | `/guide` | `GuidePage` | Static |
-| `/auth/login` | `AuthLoginPage` | Supabase email/password, Google, anonymous sign-in |
-| `/auth/signup` | `AuthSignupPage` | Supabase email/password signup |
+| `/auth/login` | `AuthLoginPage` | `POST /api/auth/login` (username + password) |
+| `/auth/signup` | `AuthSignupPage` | `POST /api/auth/register` (upgrades the current guest in place) |
 | `/profile/:profileId` | `ProfileViewPage` | Public profile fetch |
-| `/profile/edit` | `ProfileEditPage` | Authenticated profile update |
+| `/profile/edit` | `ProfileEditPage` | Authenticated profile update + password change |
 | `/shop` | `ShopPage` | Shop catalog + inventory + purchase/equip |
 | `/lobby/:lobbyId` | `LobbyPage` | `lobby:*` |
 | `/game/:gameId` | `OnlineGamePage` | `game:*`, `chat:*`, re-joins `lobby:*` |
@@ -21,11 +21,11 @@ How the **web app** (`apps/web`) connects to this server today.
 
 | File | Role |
 |------|------|
-| `lib/api.ts` | `fetch` wrappers for `/api/rooms`, matchmaking, profile, shop, feature flags |
-| `lib/socket.ts` | Singleton `socket.io-client` + Supabase access token handshake |
-| `lib/supabase.ts` | Supabase client configured from Vite env |
-| `hooks/useAuth.tsx` | Session state, email/password, Google, anonymous auth |
-| `hooks/usePlayerIdentity.ts` | Player id/name derived from Supabase session or guest storage |
+| `lib/api.ts` | `fetch` wrappers for `/api/rooms`, matchmaking, profile, shop |
+| `lib/socket.ts` | Singleton `socket.io-client` + account token handshake; reports `AUTH_INVALID` |
+| `lib/authClient.ts` | Session (`rune-race-session` in `localStorage`, synced across tabs): guest, register, login, refresh, password, guest→account merge |
+| `hooks/useAuth.tsx` | Session state via `useSyncExternalStore`; `signUp` / `signIn` / `signOut` |
+| `hooks/usePlayerIdentity.ts` | Player id/name derived from the session or local guest storage |
 | `lib/playerSession.ts` | Guest `playerId` + display name in `localStorage` |
 | `hooks/useLobbySocket.ts` | Lobby snapshot + commands + `lobby:host_secrets` |
 | `hooks/useGameSocket.ts` | Game snapshots + roll/choose + rune commands + `runeView` |
@@ -51,7 +51,7 @@ In-app back links from lobby, profile, and game (when no lobby) navigate to **`/
 
 1. `POST /api/rooms` or join via code → navigate to `/lobby/:lobbyId`.
 2. Connect socket; `lobby:join` with `playerId`, `playerName`, `lobbyId` or `joinCode`.
-   - If a Supabase session exists, the socket sends `auth: { token }` in the handshake.
+   - If a session exists, the socket sends `auth: { token }` in the handshake. Changing the signed-in account disconnects the socket so the next one authenticates as the new account.
 3. `lobby:set_color`, `lobby:ready` until countdown → `lobby:game_started`.
 4. `sessionStorage.setItem('rune-race-lobby-id', lobbyId)`; navigate to `/game/:gameId`.
 5. `game:join`; render from `game:state_snapshot` + `runeView`.
@@ -67,10 +67,11 @@ In-app back links from lobby, profile, and game (when no lobby) navigate to **`/
 
 ## Profile flow
 
-1. Anonymous users can sign in through Supabase anonymous auth from `AuthLoginPage`.
-2. `ProfileEditPage` loads the authenticated profile with `GET /api/profile`.
-3. `ProfileViewPage` fetches public data with `GET /api/profile/:id` (shows equipped house name and coin balance).
-4. `AuthSignupPage` can link an anon profile into a new registered account with `POST /api/auth/link-anon`.
+1. Going online (create/join a room, matchmaking) creates a guest account lazily with `POST /api/auth/guest`; the session is kept in `localStorage`.
+2. `AuthSignupPage` registers with the guest's token, which upgrades the guest in place (same id, coins and items).
+3. `AuthLoginPage` logs into an existing account; if the device has a guest session, the client then calls `POST /api/auth/link-anon` with the guest's token to fold it in.
+4. `ProfileEditPage` loads the authenticated profile with `GET /api/profile` and changes the password with `PATCH /api/auth/password`.
+5. `ProfileViewPage` fetches public data with `GET /api/profile/:id` (shows equipped house name and coin balance).
 
 ## Shop flow (house cosmetics)
 
@@ -82,10 +83,8 @@ In-app back links from lobby, profile, and game (when no lobby) navigate to **`/
 
 ## LAN / second device
 
-1. Run server with `host: 0.0.0.0` (default in `index.ts`).
-2. Run web with `pnpm dev --host`.
-3. Other device: open `http://<host-lan-ip>:5173`.
-4. Optional: set `VITE_API_URL=http://<host-lan-ip>:3000` if not using Vite proxy.
+1. Production: `pnpm start`, then other devices open `http://<host-lan-ip>:3000` (printed at startup). The server serves the page, the API and Socket.IO from one origin; keep `VITE_API_URL` empty.
+2. Development: `pnpm dev:host`, then open `http://<host-lan-ip>:5173` (Vite proxies `/api` and `/socket.io` to the server).
 
 **Note:** `crypto.randomUUID` requires HTTPS or localhost. The client falls back to `getRandomValues` on plain HTTP LAN (see `playerSession.ts`).
 
@@ -103,7 +102,7 @@ In-app back links from lobby, profile, and game (when no lobby) navigate to **`/
 - Do not show opponent move-selection arrows to all clients — pass `localPlayerId` into `GameView`.
 - Do not add server events for HUD-only concerns unless the gameplay contract changes.
 - Do not add server events or snapshots for sound effects — the client plays SFX from delta `events` and local UI interaction only.
-- Do not assume profile ownership from `playerId` alone when a Supabase session is present.
+- Do not treat a player id as proof of identity: ids are public. Ownership comes from the authenticated token only.
 
 ## Client HUD (reference)
 
