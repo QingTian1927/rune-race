@@ -37,7 +37,7 @@ export function usePlayerIdentity(): PlayerIdentity {
     avatarEmoji,
     isRegistered,
     isAnon,
-    /** Any non-registered visitor may edit the home name field; Supabase sync applies to anon sessions. */
+    /** Any non-registered visitor may edit the home name field; it is synced to the guest account when online. */
     canEditNameOnHome: !isRegistered,
     identityReady,
   }

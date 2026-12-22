@@ -1,8 +1,7 @@
 import { updateDisplayName } from './api'
-import { getDisplayName, isRegisteredUser } from './authUser'
-import { rememberAnonUserId, clearRememberedAnonUserId } from './linkAnonSession'
-import { getOrCreatePlayerId, getPlayerName, syncPlayerIdFromAuth } from './playerSession'
-import { supabase } from './supabase'
+import { createGuest, getSession, refreshSession } from './authClient'
+import { getDisplayName } from './authUser'
+import { getPlayerName, syncPlayerIdFromAuth } from './playerSession'
 
 export type OnlineSession = {
   playerId: string
@@ -11,50 +10,22 @@ export type OnlineSession = {
 }
 
 /**
- * Ensures a Supabase session exists before online play (lazy anon auth).
- * Reuses registered session when present; otherwise creates anonymous user.
+ * Ensures an account exists before online play (lazy guest account).
+ * Reuses the stored session (registered or guest); otherwise creates a guest on the server.
  */
 export async function ensureOnlineSession(displayName: string): Promise<OnlineSession> {
   const trimmed = displayName.trim() || getPlayerName() || 'Player'
-  const { data: sessionData } = await supabase.auth.getSession()
-  let session = sessionData.session
+  let session = getSession() ?? (await createGuest(trimmed))
 
-  if (!session) {
-    const { data, error } = await supabase.auth.signInAnonymously({
-      options: { data: { is_anon: true, display_name: trimmed } },
-    })
-    if (error) throw error
-    session = data.session ?? null
+  if (session.user.isAnon && getDisplayName(session.user) !== trimmed) {
+    await updateDisplayName(session.token, trimmed)
+    session = (await refreshSession()) ?? session
   }
 
-  if (!session?.user) {
-    return {
-      playerId: getOrCreatePlayerId(),
-      playerName: trimmed,
-      accessToken: null,
-    }
-  }
-
-  const user = session.user
-  syncPlayerIdFromAuth(user.id)
-
-  if (isRegisteredUser(user)) {
-    clearRememberedAnonUserId()
-  } else {
-    rememberAnonUserId(user.id)
-    const currentName = getDisplayName(user)
-    if (currentName !== trimmed) {
-      await updateDisplayName(session.access_token, trimmed)
-      await supabase.auth.refreshSession()
-    }
-  }
-
-  const refreshed = (await supabase.auth.getSession()).data.session
-  const activeUser = refreshed?.user ?? user
-
+  syncPlayerIdFromAuth(session.user.id)
   return {
-    playerId: activeUser.id,
-    playerName: getDisplayName(activeUser),
-    accessToken: refreshed?.access_token ?? session.access_token,
+    playerId: session.user.id,
+    playerName: getDisplayName(session.user),
+    accessToken: session.token,
   }
 }

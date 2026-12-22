@@ -18,7 +18,6 @@ import ProfileViewPage from './pages/ProfileView'
 import ProfileEditPage from './pages/ProfileEdit'
 import ShopPage from './pages/ShopPage'
 import { AuthProvider } from './hooks/useAuth'
-import { FeatureFlagsProvider } from './hooks/useFeatureFlags'
 import { PlayerProfileProvider } from './hooks/usePlayerProfile'
 
 function ClientUiEffects() {
@@ -29,9 +28,7 @@ function ClientUiEffects() {
 export function AppProviders({ children }: { children: ReactNode }) {
   return (
     <AuthProvider>
-      <FeatureFlagsProvider>
-        <PlayerProfileProvider>{children}</PlayerProfileProvider>
-      </FeatureFlagsProvider>
+      <PlayerProfileProvider>{children}</PlayerProfileProvider>
     </AuthProvider>
   )
 }

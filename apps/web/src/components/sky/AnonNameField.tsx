@@ -6,7 +6,7 @@ type AnonNameFieldProps = {
   onNameBlur: () => void
 }
 
-/** Display name editor for Supabase anonymous users (click pencil to edit). */
+/** Display name editor for guest accounts (click pencil to edit). */
 export function AnonNameField({ name, onNameChange, onNameBlur }: AnonNameFieldProps) {
   const [editing, setEditing] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)

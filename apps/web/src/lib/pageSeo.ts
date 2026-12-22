@@ -7,7 +7,7 @@ import {
   SITE_URL,
 } from './siteConfig'
 
-export { PRERENDER_PATHS } from './sitemap'
+export { PRERENDER_PATHS } from './prerenderPaths'
 
 export type PageSeo = {
   title: string
@@ -38,13 +38,13 @@ export const PAGE_SEO: Record<string, PageSeo> = {
     path: '/privacy',
     title: 'Chính sách quyền riêng tư',
     description:
-      'Chính sách quyền riêng tư của Rune Race: thu thập dữ liệu, đăng nhập Google, email, chơi ẩn danh, Supabase và Render.',
+      'Chính sách quyền riêng tư của Rune Race: dữ liệu máy chủ lưu trữ, tài khoản và chơi với tư cách khách.',
   },
   '/privacy/en': {
     path: '/privacy/en',
     title: 'Privacy Policy',
     description:
-      'Rune Race Privacy Policy: data collection, Google Sign-In, email accounts, anonymous play, Supabase, and Render.',
+      'Rune Race Privacy Policy: the data a server stores, accounts, and guest play.',
   },
   '/terms': {
     path: '/terms',

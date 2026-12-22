@@ -1,17 +1,13 @@
-import type { User } from '@supabase/supabase-js'
-import { displayNameFromMetadata, isRegisteredFromMetadata } from '@rune-race/shared'
+import type { AuthUser } from './authClient'
 
-export function isRegisteredUser(user: User | null | undefined): boolean {
-  if (!user) return false
-  return isRegisteredFromMetadata(user.user_metadata as Record<string, unknown>)
+export function isRegisteredUser(user: AuthUser | null | undefined): boolean {
+  return Boolean(user) && !user!.isAnon
 }
 
-export function isAnonUser(user: User | null | undefined): boolean {
-  if (!user) return false
-  return user.user_metadata?.is_anon === true
+export function isAnonUser(user: AuthUser | null | undefined): boolean {
+  return Boolean(user) && user!.isAnon
 }
 
-export function getDisplayName(user: User | null | undefined): string {
-  const fromMeta = displayNameFromMetadata(user?.user_metadata as Record<string, unknown>)
-  return fromMeta ?? 'Player'
+export function getDisplayName(user: AuthUser | null | undefined): string {
+  return user?.displayName?.trim() || 'Player'
 }

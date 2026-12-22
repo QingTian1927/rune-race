@@ -1,9 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { GoogleSignInUnavailableNotice } from '../components/auth/GoogleSignInUnavailableNotice'
 import { useAuth } from '../hooks/useAuth'
-import { linkAnonSessionIfNeeded } from '../lib/linkAnonSession'
-import { isInAppBrowser } from '../lib/inAppBrowser'
 import { mapAuthError } from '../lib/mapAuthError'
 import { SkyFormStage } from '../components/sky/SkyFormStage'
 import { SkyPageLayout } from '../components/sky/SkyPageLayout'
@@ -12,39 +9,22 @@ import { useSkyPageName } from '../components/sky/useSkyPageName'
 
 export default function AuthLoginPage() {
   const navigate = useNavigate()
-  const { user, loading, signIn, signInWithGoogle, signOut, isRegistered } = useAuth()
+  const { user, loading, signIn, signOut, isRegistered } = useAuth()
   const { name, setName, onNameBlur } = useSkyPageName()
-  const [email, setEmail] = useState('')
+  const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const inAppBrowser = useMemo(() => isInAppBrowser(), [])
 
   const handleLogin = async () => {
     setBusy(true)
     setError(null)
     try {
-      const result = await signIn({ email, password })
-      if (result.error) throw result.error
-      const session = result.data.session
-      if (session?.access_token && session.user) {
-        await linkAnonSessionIfNeeded(session.access_token, session.user.id)
-      }
+      await signIn({ username: username.trim(), password })
       navigate('/play')
     } catch (err) {
       setError(mapAuthError(err, 'login'))
     } finally {
-      setBusy(false)
-    }
-  }
-
-  const handleGoogle = async () => {
-    setBusy(true)
-    setError(null)
-    try {
-      await signInWithGoogle()
-    } catch (err) {
-      setError(mapAuthError(err, 'login'))
       setBusy(false)
     }
   }
@@ -68,7 +48,7 @@ export default function AuthLoginPage() {
               </div>
               <div>
                 <div className="panel-title">Đã đăng nhập</div>
-                <div className="panel-subtitle">{user.email ?? user.id}</div>
+                <div className="panel-subtitle">{user.username ?? user.id}</div>
               </div>
             </div>
             <div className="panel-body sky-form-stack">
@@ -103,21 +83,28 @@ export default function AuthLoginPage() {
               <div className="panel-subtitle">Lưu profile và thống kê trên tài khoản của bạn</div>
             </div>
           </div>
-          <div className="panel-body sky-form-stack">
+          <form
+            className="panel-body sky-form-stack"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (!busy && username && password) void handleLogin()
+            }}
+          >
             <div className="field-block">
-              <div className="field-label">Email</div>
+              <div className="field-label">Tên đăng nhập</div>
               <div className="input-wrap">
                 <span className="input-icon">
-                  <i className="bi bi-envelope-fill" aria-hidden="true" />
+                  <i className="bi bi-person-fill" aria-hidden="true" />
                 </span>
                 <input
-                  id="login-email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  id="login-username"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
                   className="game-input"
-                  autoComplete="email"
-                  placeholder={AUTH_FORM_PLACEHOLDERS.email}
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  placeholder={AUTH_FORM_PLACEHOLDERS.username}
                 />
               </div>
             </div>
@@ -140,33 +127,16 @@ export default function AuthLoginPage() {
             </div>
 
             <button
-              type="button"
-              disabled={busy || !email || !password}
-              onClick={() => void handleLogin()}
+              type="submit"
+              disabled={busy || !username || !password}
               className="game-btn btn-blue"
             >
               <span className="btn-icon">
                 <i className="bi bi-box-arrow-in-right" aria-hidden="true" />
               </span>
-              <span>ĐĂNG NHẬP</span>
+              <span>{busy ? 'ĐANG ĐĂNG NHẬP...' : 'ĐĂNG NHẬP'}</span>
             </button>
-
-            {inAppBrowser ? (
-              <GoogleSignInUnavailableNotice />
-            ) : (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void handleGoogle()}
-                className="game-btn btn-outline"
-              >
-                <span className="btn-icon">
-                  <i className="bi bi-google" aria-hidden="true" />
-                </span>
-                <span>TIẾP TỤC VỚI GOOGLE</span>
-              </button>
-            )}
-          </div>
+          </form>
         </div>
 
         <p className="sky-auth-footer">

@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://rune-race.onrender.com/sitemap.xml

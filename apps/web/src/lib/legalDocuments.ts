@@ -44,7 +44,7 @@ const CONFIG: Record<LegalKind, Record<LegalLang, Omit<LegalDocMeta, 'kind' | 'l
       alternateLabel: 'English version',
       eyebrow: 'Pháp lý',
       seoDescription:
-        'Chính sách quyền riêng tư của Rune Race: thu thập dữ liệu, đăng nhập Google, email, chơi ẩn danh, Supabase và Render.',
+        'Chính sách quyền riêng tư của Rune Race: dữ liệu máy chủ lưu trữ, tài khoản và chơi với tư cách khách.',
     },
     en: {
       path: '/privacy/en',
@@ -52,7 +52,7 @@ const CONFIG: Record<LegalKind, Record<LegalLang, Omit<LegalDocMeta, 'kind' | 'l
       alternateLabel: 'Bản tiếng Việt',
       eyebrow: 'Legal',
       seoDescription:
-        'Rune Race Privacy Policy: data collection, Google Sign-In, email accounts, anonymous play, Supabase, and Render.',
+        'Rune Race Privacy Policy: the data a server stores, accounts, and guest play.',
     },
   },
   terms: {
