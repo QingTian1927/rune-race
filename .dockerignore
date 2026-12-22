@@ -1,0 +1,30 @@
+# Keep secrets and local state out of the build context (and therefore out of every image layer).
+**/.env
+**/.env.*
+!.env.example
+data
+release
+# A database or signing secret created by running the server from a checkout (e.g. apps/server/data).
+**/*.db
+**/*.db-wal
+**/*.db-shm
+**/auth-secret
+
+# Rebuilt inside the image.
+.git
+**/node_modules
+**/dist
+**/*.log
+
+# Local-only scripts/reports (may contain user data) and unused local assets.
+scripts/reports
+scripts/import-users
+scripts/backfill-*
+scripts/redistribute-*
+scripts/export-*
+apps/web/assets/KayKit_*
+apps/web/assets/music
+
+.claude
+.vscode
+.idea
