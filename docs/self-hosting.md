@@ -2,7 +2,7 @@
 
 Rune Race chạy bằng **một tiến trình Node duy nhất**: nó phục vụ giao diện web, API, Socket.IO và lưu dữ liệu trong một file SQLite. Không cần Supabase, Render, cơ sở dữ liệu hay tài khoản đám mây nào.
 
-> **Cần Internet không?** Server và mô hình 3D thì không. Nhưng trang web hiện tải phông chữ từ Google Fonts và bộ biểu tượng từ jsDelivr (CDN công cộng). Trong mạng LAN không có Internet, trò chơi vẫn chạy nhưng trình duyệt sẽ dùng phông chữ dự phòng và các biểu tượng nhỏ trên giao diện sẽ không hiện cho tới khi các tệp này được đóng gói kèm bản build (chưa làm).
+> **Cần Internet không?** Không. Phông chữ, biểu tượng, hình ảnh và mô hình 3D đều nằm trong bản build và do chính server phục vụ, nên trong mạng LAN không có Internet game vẫn hiển thị đầy đủ. (Chỉ liên kết Facebook ở trang "Về chúng tôi" cần Internet khi bấm vào.)
 
 ## Yêu cầu
 

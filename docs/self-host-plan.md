@@ -167,16 +167,28 @@ Lỗi có dạng `{ "error": "...", "code": "USERNAME_TAKEN | INVALID_USERNAME |
 - [x] SEO: `SITE_URL` mặc định rỗng (không còn trỏ về `rune-race.onrender.com`); đặt `VITE_SITE_URL` nếu công khai máy chủ. `PRERENDER_PATHS` chuyển sang `lib/prerenderPaths.ts`.
 - [x] `type-check` gốc giờ chạy cho `shared`, `game-engine`, `bot-ai` rồi `server` và `web` (trước đây chỉ web + admin; server chưa có script `type-check`).
 - [x] Tài liệu cập nhật: `README.md` (viết lại phần tự chạy, bỏ link "Play now"/Render, lời tuyên bố "instance chính thức"), `docs/techstack.md`, `apps/server/docs/*` (http-api, overview, README, architecture, client-integration, socket-contract), `apps/web/docs/*` (README, architecture, backend-integration, runtime-flow), `.env.example`.
-- [x] **`docs/legal/*` (4 file) đã viết lại cho khớp thực tế** (không còn Google/Supabase/Render/email; "người vận hành" là người chạy máy chủ; ghi rõ tài khoản là tên đăng nhập + mật khẩu hash scrypt; trang vẫn tải font/icon từ Google Fonts và jsDelivr; bỏ điều khoản "mã nguồn không được sao chép" vì mâu thuẫn GPL v3). **Cần người chịu trách nhiệm đọc lại** — đây là văn bản pháp lý, tôi chỉ sửa cho đúng dữ kiện.
+- [x] **`docs/legal/*` (4 file) đã viết lại cho khớp thực tế** (không còn Google/Supabase/Render/email; "người vận hành" là người chạy máy chủ; ghi rõ tài khoản là tên đăng nhập + mật khẩu hash scrypt; lúc đó còn ghi trang tải font/icon từ Google Fonts và jsDelivr — đã sửa lại sau khi web offline thật; bỏ điều khoản "mã nguồn không được sao chép" vì mâu thuẫn GPL v3). **Cần người chịu trách nhiệm đọc lại** — đây là văn bản pháp lý, tôi chỉ sửa cho đúng dữ kiện.
 - [x] Kiểm tra sau dọn dẹp: `pnpm type-check` (shared, game-engine, bot-ai, server, web) sạch; test: server 105, game-engine 92, bot-ai 9 xanh; `pnpm build:app` thành công (dist 7.5 MB, không ghi file nào vào `apps/web/public`); chạy server thật: trang pháp lý hiển thị nội dung mới, tạo khách + vào phòng, không còn request `site-banner`/`feature-flags`, console không lỗi; chơi trọn một ván bằng script (thống kê + coin đúng); build lại image Docker (OK) và bản portable (OK, chạy từ zip giải nén).
 
 **Còn tồn đọng / cần biết**:
 
-- **Trang web vẫn tải phông chữ (Google Fonts) và biểu tượng (bootstrap-icons từ jsDelivr) từ Internet** (`apps/web/index.html`). Trong mạng LAN không có Internet, giao diện sẽ mất font và icon: đây là chỗ còn chặn mục tiêu "offline" thật sự. Đã rà soát: đây là **hai nguồn ngoài duy nhất** (Google Fonts + jsDelivr). Mã nguồn không dùng `Environment`/`Text`/`Html` của drei, các file `.glb` không dùng Draco/KTX2 và không có URI từ xa, còn link Facebook ở trang About chỉ tải khi bấm. Cách sửa: dùng gói npm `@fontsource/*` và `bootstrap-icons` rồi bundle cùng bản build (dự kiến khoảng một giờ làm, thêm vài trăm KB; chưa thử).
+- ~~Trang web tải phông chữ (Google Fonts) và biểu tượng (jsDelivr) từ Internet~~ — **đã sửa, xem "Web offline thật" bên dưới.**
 - File `.env` cũ chưa bị đụng tới: `.env`, `apps/server/.env`, `apps/web/.env` còn khóa Supabase (`SUPABASE_SECRET_KEY`, `DATABASE_URL`...). Không còn code nào đọc chúng; nên xóa hoặc đổi khóa trên dashboard Supabase.
 - Các thư mục script cục bộ đã bị gitignore (`scripts/import-users`, `scripts/backfill-*`, `scripts/redistribute-*`, `scripts/export-*`, `scripts/reports/`) vẫn nằm trên đĩa, không bị xóa vì có thể chứa dữ liệu người dùng và báo cáo cũ; chúng phụ thuộc Supabase nên không còn chạy được.
 - `packages/shared/src/player-id.ts` còn hàm `isLegacyLocalPlayerId` không ai gọi.
 - Tên các keyframes/class và vài chuỗi UI vẫn còn chữ "ẩn danh" (chơi ẩn danh = chơi khách); không sai nên giữ.
+
+### Web offline thật - XONG
+
+Trước đây trang tải phông chữ từ Google Fonts và biểu tượng từ jsDelivr, nên trong mạng LAN không có Internet giao diện mất font và icon. Đã rà soát: đó là hai nguồn ngoài duy nhất (code không dùng `Environment`/`Text`/`Html` của drei; các `.glb` không dùng Draco/KTX2 và không có URI từ xa; link Facebook ở trang About chỉ tải khi bấm).
+
+- [x] Thêm `@fontsource/be-vietnam-pro` (400/500/600/700/800), `@fontsource/fredoka-one` và `bootstrap-icons` (ghim 1.11.3, đúng bản CDN cũ) vào `apps/web`, import trong `main.tsx`; bỏ `preconnect` và hai `<link>` CDN khỏi `index.html`. Dùng file CSS theo từng độ đậm vì chúng khai báo `unicode-range`, nên trình duyệt chỉ tải các subset (latin / latin-ext / vietnamese) mà trang cần.
+- [x] `useGLTF.setDecoderPath('/draco/')`: bộ giải mã Draco mặc định của drei nằm trên CDN của Google. Hiện không model nào dùng Draco nên chưa bao giờ được gọi, nhưng chuỗi URL vẫn nằm trong bundle; chuyển về server để một model Draco thêm sau này không âm thầm phụ thuộc Internet (khi đó cần chép bộ giải mã vào `public/draco/`).
+- [x] `bản build` tăng từ 7.5 lên 8.3 MB (17 file woff2 + 16 file woff dự phòng + icon).
+- [x] Văn bản pháp lý (§9 chính sách riêng tư và điều khoản, bản Việt và Anh) và `docs/self-hosting.md` được sửa lại: không còn bên thứ ba nào nhận địa chỉ IP khi tải trang game.
+- [x] Kiểm tra: build sạch, không còn `fonts.googleapis`/`jsdelivr` trong HTML/CSS của `dist` (chuỗi `gstatic` còn lại trong bundle JS là URL mặc định của drei, đã nói ở trên). Trên trình duyệt qua server: trang chủ và cả một phiên `/play` → phòng → ván (bàn cờ, 4 ngựa, xô, xúc xắc, âm thanh) chỉ gọi tới `localhost:3000` (44 request, 0 request Draco), mọi font face và `bootstrap-icons` ở trạng thái `loaded`, console không lỗi mới. Build lại image Docker (OK, có 17 woff2 trong image) và bản portable (OK, giải nén bằng `tar`, 17/17 woff2 được phục vụ).
+- Giới hạn: tôi không ngắt mạng thật khi thử; bằng chứng là mọi request đều tới server cục bộ. Trình duyệt đã có sẵn font trong cache cũng không ảnh hưởng vì danh sách host lấy từ các request thực.
+- Còn nguyên: `GET /api/profile/<id khách>` trả `404` (khách không có hồ sơ công khai) và hiện một dòng lỗi tài nguyên trong console khi vào ván có khách; có từ trước, không liên quan.
 
 ### Giai đoạn 8 - Tùy chọn: chơi với bot hoàn toàn trong trình duyệt
 

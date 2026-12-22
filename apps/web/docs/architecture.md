@@ -191,6 +191,7 @@ Reads/writes `rune-race-audio-volume`; wired into `GameSettingsOverlay` from `Ga
 - `config.ts`: `API_BASE = import.meta.env.VITE_API_URL ?? ''`
 - Empty `API_BASE` → same-origin: in production the server serves the page, `/api` and `/socket.io`; in dev Vite proxies them to port 3000.
 - `vite.config.mts`: `envDir` → repo root (shared `.env` with server); prerenders the marketing routes.
+- `main.tsx` imports the fonts (`@fontsource/be-vietnam-pro`, `@fontsource/fredoka-one`) and `bootstrap-icons` CSS so they are bundled and served by the game server — the page makes no request to a CDN. `useGLTF.setDecoderPath('/draco/')` keeps drei's Draco decoder off Google's CDN (no shipped model uses Draco).
 - `lib/authClient.ts`: the account session (no Vite env needed).
 - `main.tsx` hydrates only routes listed in `lib/prerenderPaths.ts`; other routes render client-side (the shell `index.html` carries the prerendered landing page).
 - `lib/socket.ts`: `emitLeaveLobby`, `retainLobbyOnUnmount`, `LOBBY_RETAIN_SESSION_KEY`.
