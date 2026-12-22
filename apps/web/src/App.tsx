@@ -12,6 +12,7 @@ import LegalPage from './pages/marketing/LegalPage'
 import PlayPage from './pages/PlayPage'
 import LobbyPage from './pages/LobbyPage'
 import OnlineGamePage from './pages/OnlineGamePage'
+import LocalGamePage from './pages/LocalGamePage'
 import AuthLoginPage from './pages/AuthLogin'
 import AuthSignupPage from './pages/AuthSignup'
 import ProfileViewPage from './pages/ProfileView'
@@ -55,6 +56,7 @@ export function AppRoutes() {
         <Route path="/lobby/:lobbyId" element={<LobbyPage />} />
       </Route>
       <Route path="/game/:gameId" element={<OnlineGamePage />} />
+      <Route path="/local" element={<LocalGamePage />} />
     </Routes>
   )
 }

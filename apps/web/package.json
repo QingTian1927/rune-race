@@ -13,6 +13,7 @@
     "@fontsource/fredoka-one": "5.2.5",
     "@react-three/drei": "^10.7.7",
     "@react-three/fiber": "^8.0.27",
+    "@rune-race/bot-ai": "workspace:*",
     "@rune-race/game-engine": "workspace:*",
     "@rune-race/shared": "workspace:*",
     "bootstrap-icons": "1.11.3",

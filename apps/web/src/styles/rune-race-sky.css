@@ -588,6 +588,7 @@ body.sky-phase-dawn .clouds-layer { opacity: 0.85; filter: brightness(0.9) satur
 .panel.p-green::before  { background: linear-gradient(90deg,#3BAB5C,#52D475); }
 .panel.p-yellow::before { background: linear-gradient(90deg,#F5C518,#FFD740); }
 .panel.p-red::before    { background: linear-gradient(90deg,#E8463A,#F07068); }
+.panel.p-teal::before   { background: linear-gradient(90deg,#16978B,#3FDCCB); }
 
 .panel-head {
   display: flex;
@@ -615,6 +616,7 @@ body.sky-phase-dawn .clouds-layer { opacity: 0.85; filter: brightness(0.9) satur
 .icon-green  { background: linear-gradient(135deg,#4FD47A,#2E9452); }
 .icon-yellow { background: linear-gradient(135deg,#FFD740,#E8A800); }
 .icon-red    { background: linear-gradient(135deg,#FF6B60,#D93025); }
+.icon-teal   { background: linear-gradient(135deg,#3FDCCB,#16978B); }
 
 .panel-title {
   font-family: 'Be Vietnam Pro', sans-serif;
@@ -767,6 +769,16 @@ body.sky-phase-dawn .clouds-layer { opacity: 0.85; filter: brightness(0.9) satur
 }
 .btn-yellow:hover { background: linear-gradient(160deg,#FFE060,#F0B020); box-shadow:0 6px 20px rgba(232,160,0,0.45); transform:translateY(-2px); }
 .btn-yellow:active { border-bottom-width: 2px; }
+
+.btn-teal {
+  background: linear-gradient(160deg,#3FDCCB,#16978B);
+  border-bottom: 5px solid #0F6E65;
+  color: white;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+  box-shadow: 0 4px 16px rgba(22,151,139,0.35);
+}
+.btn-teal:hover { background: linear-gradient(160deg,#55E8D8,#1FAEA0); box-shadow: 0 6px 20px rgba(22,151,139,0.45); transform:translateY(-2px); }
+.btn-teal:active { border-bottom-width: 2px; }
 
 .btn-icon-emoji,
 .btn-icon {
@@ -1525,6 +1537,13 @@ body.sky-phase-dawn .clouds-layer { opacity: 0.85; filter: brightness(0.9) satur
   top: 50%;
   --orb-transform: translateY(-50%);
   background: linear-gradient(160deg,#FF6B60,#D93025);
+}
+
+/* Fifth orb sits in the bottom-right corner, outside the diamond of the four main orbs. */
+.orb-solo {
+  right: 4%;
+  bottom: 4%;
+  background: linear-gradient(160deg,#3FDCCB,#16978B);
 }
 
 .guide-link {

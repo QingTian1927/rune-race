@@ -102,6 +102,8 @@ export type GameViewProps = {
   onChooseSwap?: (targetTokenId: string) => void
   /** Socket / server action errors (online). */
   gameActionError?: string | null
+  /** Show coin rewards. Off for games against the computer, which are not recorded anywhere. */
+  coinsEnabled?: boolean
 }
 
 export default function GameView({
@@ -127,6 +129,7 @@ export default function GameView({
   onSelectHonestyReward,
   onChooseSwap,
   gameActionError = null,
+  coinsEnabled = true,
 }: GameViewProps) {
   const navigate = useNavigate()
   const { active, progress } = useProgress()
@@ -202,11 +205,12 @@ export default function GameView({
   const finishOrderIds = useMemo(() => finishOrder.map((player) => player.id), [finishOrder])
 
   const coinSettlement = useMemo(
-    () => (gameState.status === 'finished' ? computeCoinSettlement(gameState) : null),
-    [gameState],
+    () => (coinsEnabled && gameState.status === 'finished' ? computeCoinSettlement(gameState) : null),
+    [coinsEnabled, gameState],
   )
 
   const sessionCoinTotal = useMemo(() => {
+    if (!coinsEnabled) return null
     if (!localPlayerId || !isCoinEligiblePlayer(localPlayerId)) return null
     if (coinSettlement) return coinSettlement[localPlayerId]?.total ?? 0
 
@@ -217,7 +221,7 @@ export default function GameView({
       if (delta !== null) captureTotal += delta
     }
     return captureTotal
-  }, [coinSettlement, gameState.events, localPlayerId])
+  }, [coinSettlement, coinsEnabled, gameState.events, localPlayerId])
 
   const isLocalPlayersTurn =
     localPlayerId === undefined || gameState.turn.currentPlayerId === localPlayerId
@@ -1105,6 +1109,7 @@ export default function GameView({
     }
 
     for (const event of deltaEvents) {
+      if (!coinsEnabled) break
       if (event.type !== 'token_captured') continue
       if (!isCoinEligiblePlayer(event.playerId)) continue
       const delta = captureCoinDeltaFromEvent(event)
@@ -1130,7 +1135,7 @@ export default function GameView({
           : `${playerName} ${signedAmount} (tự đá quân)`,
       )
     }
-  }, [gameState.events, gameState.players, gameState.version, localPlayerId, showCoinNotice])
+  }, [coinsEnabled, gameState.events, gameState.players, gameState.version, localPlayerId, showCoinNotice])
 
   useEffect(() => {
     if (!runePlacementActive) return
