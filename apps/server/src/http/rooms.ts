@@ -2,8 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { FastifyInstance } from 'fastify'
 import type { LobbyPlayer, LobbySnapshot } from '@rune-race/shared'
 import type { LobbyStore } from '../lobby/lobby-store'
-import { displayNameFromMetadata } from '@rune-race/shared'
-import { getAuthUser } from '../lib/auth'
+import { getAuthUser, PlayerIdClaimError, resolveClaimedPlayerId } from '../lib/auth'
 
 function countLobbySeats(players: LobbyPlayer[]) {
   const botCount = players.filter((p) => p.isBot).length
@@ -54,7 +53,7 @@ export function registerRoomRoutes(fastify: FastifyInstance, lobbyStore: LobbySt
     return toPublicRoomEntry(snapshot)
   })
 
-  fastify.post('/api/rooms', async (request) => {
+  fastify.post('/api/rooms', async (request, reply) => {
     const body = request.body as {
       playerId?: string
       playerName?: string
@@ -63,12 +62,18 @@ export function registerRoomRoutes(fastify: FastifyInstance, lobbyStore: LobbySt
       visibility?: 'public' | 'private'
     }
 
-    const user = await getAuthUser(request)
+    const user = getAuthUser(request)
 
-    const playerId = user?.id ?? body.playerId ?? `anon-${randomUUID()}`
+    let playerId: string
+    try {
+      playerId = resolveClaimedPlayerId(user, body.playerId) ?? `anon-${randomUUID()}`
+    } catch (error) {
+      if (error instanceof PlayerIdClaimError) return reply.status(403).send({ error: error.message })
+      throw error
+    }
     const playerName =
       body.playerName ??
-      displayNameFromMetadata(user?.user_metadata as Record<string, unknown>) ??
+      user?.displayName ??
       'Player'
     const snapshot = lobbyStore.createLobby({
       hostPlayerId: playerId,

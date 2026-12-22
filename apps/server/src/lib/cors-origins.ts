@@ -13,13 +13,12 @@ function parseOriginList(raw: string | undefined): string[] {
 
 /**
  * Allowed browser origins for Fastify CORS and Socket.IO.
- * Merges CLIENT_ORIGIN (game) and ADMIN_ORIGIN (admin console).
+ *
+ * Not needed when the server serves the web app itself (same origin). Set `CLIENT_ORIGIN` only when
+ * the web app is hosted elsewhere, e.g. the Vite dev server on another port. Unset = any origin
+ * (safe here: requests authenticate with a Bearer header, never with cookies).
  */
 export function resolveCorsOrigins(): string[] | true {
-  const origins = [
-    ...parseOriginList(process.env.CLIENT_ORIGIN),
-    ...parseOriginList(process.env.ADMIN_ORIGIN),
-  ]
-  const unique = [...new Set(origins)]
-  return unique.length > 0 ? unique : true
+  const origins = parseOriginList(process.env.CLIENT_ORIGIN)
+  return origins.length > 0 ? origins : true
 }

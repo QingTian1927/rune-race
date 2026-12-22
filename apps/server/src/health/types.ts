@@ -27,8 +27,6 @@ export type AdminReadinessMetrics = {
 }
 
 export type AdminReadinessDependencies = {
-  supabaseConfigured: boolean
-  analyticsSchedulerActive: boolean
   corsRestricted: boolean
 }
 

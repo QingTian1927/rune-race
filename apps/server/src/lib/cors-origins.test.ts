@@ -8,20 +8,21 @@ describe('resolveCorsOrigins', () => {
     process.env = env
   })
 
-  it('merges CLIENT_ORIGIN and ADMIN_ORIGIN', () => {
+  it('lists CLIENT_ORIGIN entries without trailing slashes or duplicates', () => {
     process.env = {
       ...env,
-      CLIENT_ORIGIN: 'https://game.example.com',
-      ADMIN_ORIGIN: 'https://admin.example.com/',
+      CLIENT_ORIGIN: 'https://game.example.com/, http://localhost:5173 ,https://game.example.com',
     }
-    expect(resolveCorsOrigins()).toEqual([
-      'https://game.example.com',
-      'https://admin.example.com',
-    ])
+    expect(resolveCorsOrigins()).toEqual(['https://game.example.com', 'http://localhost:5173'])
+  })
+
+  it('ignores the removed ADMIN_ORIGIN', () => {
+    process.env = { ...env, CLIENT_ORIGIN: '', ADMIN_ORIGIN: 'https://admin.example.com' }
+    expect(resolveCorsOrigins()).toBe(true)
   })
 
   it('returns true when no origins configured', () => {
-    process.env = { ...env, CLIENT_ORIGIN: '', ADMIN_ORIGIN: '' }
+    process.env = { ...env, CLIENT_ORIGIN: '' }
     expect(resolveCorsOrigins()).toBe(true)
   })
 })

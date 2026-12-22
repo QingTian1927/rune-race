@@ -1,4 +1,4 @@
-import type { FastifyInstance } from 'fastify'
+import type { FastifyInstance, FastifyReply } from 'fastify'
 import {
   LOBBY_MAX_PLAYERS,
   MATCHMAKING_SOLO_BOT_SECONDS,
@@ -8,8 +8,12 @@ import {
 } from '@rune-race/shared'
 import type { BotManager } from '../bot/bot-manager'
 import type { LobbyStore } from '../lobby/lobby-store'
-import { displayNameFromMetadata } from '@rune-race/shared'
-import { getAuthUser } from '../lib/auth'
+import {
+  getAuthUser,
+  PlayerIdClaimError,
+  resolveClaimedPlayerId,
+  type AuthUser,
+} from '../lib/auth'
 
 interface QueueEntry {
   playerId: string
@@ -158,17 +162,37 @@ function snapshotJoinSuffix(): string {
   return Math.random().toString(36).slice(2, 6)
 }
 
+const FORBIDDEN = Symbol('forbidden')
+
+/** Resolves who the request acts as; replies 403 itself (and returns FORBIDDEN) for a claimed account id. */
+function claimPlayerId(
+  reply: FastifyReply,
+  user: AuthUser | null,
+  claimed: string | undefined,
+): string | null | typeof FORBIDDEN {
+  try {
+    return resolveClaimedPlayerId(user, claimed)
+  } catch (error) {
+    if (error instanceof PlayerIdClaimError) {
+      void reply.status(403).send({ error: error.message })
+      return FORBIDDEN
+    }
+    throw error
+  }
+}
+
 export function registerMatchmakingRoutes(
   fastify: FastifyInstance,
   queue: MatchmakingQueue,
 ): void {
-  fastify.post('/api/matchmaking/join', async (request) => {
+  fastify.post('/api/matchmaking/join', async (request, reply) => {
     const body = request.body as { playerId: string; playerName: string }
-    const user = await getAuthUser(request)
-    const playerId = user?.id ?? body.playerId
+    const user = getAuthUser(request)
+    const playerId = claimPlayerId(reply, user, body.playerId)
+    if (playerId === FORBIDDEN) return
     const playerName =
       body.playerName ??
-      displayNameFromMetadata(user?.user_metadata as Record<string, unknown>) ??
+      user?.displayName ??
       'Player'
 
     if (!playerId || !playerName) {
@@ -178,18 +202,20 @@ export function registerMatchmakingRoutes(
     return queue.getStatus(playerId)
   })
 
-  fastify.delete('/api/matchmaking/leave', async (request) => {
-    const body = request.body as { playerId: string }
-    const user = await getAuthUser(request)
-    const playerId = user?.id ?? body?.playerId
+  fastify.delete('/api/matchmaking/leave', async (request, reply) => {
+    const body = request.body as { playerId: string } | undefined
+    const user = getAuthUser(request)
+    const playerId = claimPlayerId(reply, user, body?.playerId)
+    if (playerId === FORBIDDEN) return
     if (playerId) queue.leave(playerId)
     return { status: 'left' }
   })
 
-  fastify.get('/api/matchmaking/status', async (request) => {
+  fastify.get('/api/matchmaking/status', async (request, reply) => {
     const { playerId } = request.query as { playerId?: string }
-    const user = await getAuthUser(request)
-    const resolvedId = user?.id ?? playerId
+    const user = getAuthUser(request)
+    const resolvedId = claimPlayerId(reply, user, playerId)
+    if (resolvedId === FORBIDDEN) return
     if (!resolvedId) return { error: 'playerId required' }
     return queue.getStatus(resolvedId)
   })

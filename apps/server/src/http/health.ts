@@ -5,7 +5,6 @@ import {
   readinessHttpStatus,
   type ReadinessProbeContext,
 } from '../health/readiness'
-import type { AnalyticsService } from '../analytics/service'
 import type { GameStore } from '../game/game-store'
 import type { LobbyStore } from '../lobby/lobby-store'
 import type { MatchmakingQueue } from './matchmaking'
@@ -15,7 +14,7 @@ export type HealthRouteDeps = {
   lobbyStore: LobbyStore
   gameStore: GameStore
   matchmaking: MatchmakingQueue
-  analyticsService: AnalyticsService
+  pingDatabase: () => void
   corsRestricted: boolean
   startedAtMs: number
 }
@@ -27,7 +26,7 @@ export function registerHealthRoutes(fastify: FastifyInstance, deps: HealthRoute
     getActiveLobbyCount: () => deps.lobbyStore.getActiveLobbyCount(),
     getActiveGameCount: () => deps.gameStore.getActiveGameCount(),
     getMatchmakingQueueSize: () => deps.matchmaking.getQueueSize(),
-    isAnalyticsSchedulerActive: () => deps.analyticsService.isSchedulerActive(),
+    pingDatabase: deps.pingDatabase,
     corsRestricted: deps.corsRestricted,
     startedAtMs: deps.startedAtMs,
   }

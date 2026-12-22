@@ -1,7 +1,5 @@
 import type { Server as HttpServer } from 'node:http'
 import type { Server as SocketIOServer } from 'socket.io'
-import type { SupabaseClient } from '@supabase/supabase-js'
-import { getSupabaseAdminClient } from '../lib/supabase-server'
 import type {
   AdminReadinessDependencies,
   AdminReadinessMetrics,
@@ -12,7 +10,6 @@ import type {
   ReadinessCheckResult,
 } from './types'
 
-const DB_PING_TIMEOUT_MS = 5_000
 const DB_WARN_LATENCY_MS = 2_000
 
 export type ReadinessProbeContext = {
@@ -21,76 +18,31 @@ export type ReadinessProbeContext = {
   getActiveLobbyCount: () => number
   getActiveGameCount: () => number
   getMatchmakingQueueSize: () => number
-  isAnalyticsSchedulerActive: () => boolean
+  /** Throws when the database cannot be queried. */
+  pingDatabase: () => void
   corsRestricted: boolean
   startedAtMs: number
 }
 
-function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): Promise<T> {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error(`${label} timed out after ${timeoutMs}ms`)), timeoutMs)
-    promise
-      .then((value) => {
-        clearTimeout(timer)
-        resolve(value)
-      })
-      .catch((error: unknown) => {
-        clearTimeout(timer)
-        reject(error)
-      })
-  })
-}
-
-function requiresSupabaseInProduction(): boolean {
-  return process.env.NODE_ENV === 'production'
-}
-
-async function probeDatabase(supabase: SupabaseClient | null): Promise<ReadinessCheckResult> {
-  // Database supports profiles/analytics but is not required to create rooms or play anonymously.
-  if (!supabase) {
-    if (requiresSupabaseInProduction()) {
-      return {
-        status: 'fail',
-        critical: false,
-        message: 'SUPABASE_URL or SUPABASE_SECRET_KEY is not configured',
-      }
-    }
-    return {
-      status: 'skipped',
-      critical: false,
-      message: 'Supabase is not configured (development)',
-    }
-  }
-
+function probeDatabase(pingDatabase: () => void): ReadinessCheckResult {
+  // Accounts, profiles and coins live in the database, so the game is not usable without it.
   const startedAt = Date.now()
   try {
-    const { error } = await withTimeout(
-      (async () => supabase.from('app_settings').select('key').limit(1))(),
-      DB_PING_TIMEOUT_MS,
-      'database',
-    )
+    pingDatabase()
     const latencyMs = Date.now() - startedAt
-    if (error) {
-      return {
-        status: 'fail',
-        critical: false,
-        latencyMs,
-        message: error.message,
-      }
-    }
     if (latencyMs >= DB_WARN_LATENCY_MS) {
       return {
         status: 'warn',
-        critical: false,
+        critical: true,
         latencyMs,
         message: `Database responded slowly (${latencyMs}ms)`,
       }
     }
-    return { status: 'ok', critical: false, latencyMs }
+    return { status: 'ok', critical: true, latencyMs }
   } catch (error) {
     return {
       status: 'fail',
-      critical: false,
+      critical: true,
       latencyMs: Date.now() - startedAt,
       message: error instanceof Error ? error.message : 'Database probe failed',
     }
@@ -125,24 +77,6 @@ function probeApi(): ReadinessCheckResult {
   return { status: 'ok', critical: true, latencyMs: 0 }
 }
 
-function probeAnalyticsScheduler(isActive: boolean, supabaseConfigured: boolean): ReadinessCheckResult {
-  if (!supabaseConfigured) {
-    return {
-      status: 'skipped',
-      critical: false,
-      message: 'Analytics scheduler requires Supabase',
-    }
-  }
-  if (!isActive) {
-    return {
-      status: 'warn',
-      critical: false,
-      message: 'Analytics rollup scheduler is not running',
-    }
-  }
-  return { status: 'ok', critical: false, latencyMs: 0 }
-}
-
 export function aggregateOverallStatus(checks: Record<string, ReadinessCheckResult>): OverallStatus {
   const values = Object.values(checks)
   if (values.some((check) => check.critical && check.status === 'fail')) {
@@ -164,14 +98,10 @@ export async function buildReadinessReport(
   context: ReadinessProbeContext,
   options: { detail: 'public' | 'admin' },
 ): Promise<PublicReadinessResponse | AdminReadinessResponse> {
-  const supabase = getSupabaseAdminClient()
-  const supabaseConfigured = supabase !== null
-
   const checks: Record<string, ReadinessCheckResult> = {
     api: probeApi(),
     socket: probeSocket(context.io, context.httpServer),
-    database: await probeDatabase(supabase),
-    analytics: probeAnalyticsScheduler(context.isAnalyticsSchedulerActive(), supabaseConfigured),
+    database: probeDatabase(context.pingDatabase),
   }
 
   const status = aggregateOverallStatus(checks)
@@ -187,8 +117,6 @@ export async function buildReadinessReport(
   }
 
   const dependencies: AdminReadinessDependencies = {
-    supabaseConfigured,
-    analyticsSchedulerActive: context.isAnalyticsSchedulerActive(),
     corsRestricted: context.corsRestricted,
   }
 
