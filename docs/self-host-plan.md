@@ -190,9 +190,15 @@ Trước đây trang tải phông chữ từ Google Fonts và biểu tượng t�
 - Giới hạn: tôi không ngắt mạng thật khi thử; bằng chứng là mọi request đều tới server cục bộ. Trình duyệt đã có sẵn font trong cache cũng không ảnh hưởng vì danh sách host lấy từ các request thực.
 - Còn nguyên: `GET /api/profile/<id khách>` trả `404` (khách không có hồ sơ công khai) và hiện một dòng lỗi tài nguyên trong console khi vào ván có khách; có từ trước, không liên quan.
 
-### Giai đoạn 8 - Tùy chọn: chơi với bot hoàn toàn trong trình duyệt
+### Giai đoạn 8 - Chơi với máy hoàn toàn trong trình duyệt - XONG
 
-- [ ] Kiểm tra `game-engine` và `bot-ai` có dùng API chỉ có ở Node không. Nếu không, thêm chế độ "Chơi với máy" chạy trong tab, không cần server.
+- [x] **Kiểm tra**: `game-engine`, `bot-ai`, `shared` không dùng API riêng của Node (grep sạch); `game-engine` còn có sẵn điều kiện export `browser`. Nên chế độ chơi với máy chạy được hẳn trong tab.
+- [x] **`LocalGame`** (`packages/bot-ai/src/local/local-game.ts`, export từ `@rune-race/bot-ai`): thay cho `GameStore` + `BotManager` của server cho đúng một ván. Giữ `GameState` chính thức, áp mọi lệnh qua game-engine, điều khiển bot theo đúng vòng lặp của `BotManager` (quyết định → chờ theo `getActionDelayMs` + thời gian animation → quyết định lại lúc chạy → thử lại tối đa 5 lần), áp dụng timeout lượt (tự tung xúc xắc sau 10 giây, tự chọn nước đi sau 20 giây) và đóng giai đoạn đặt rune bằng tick 1 giây, y như server. Người chơi nhận `ClientGameSnapshot` qua `buildClientGameSnapshot`, nên rune bí mật của bot vẫn bị ẩn. Không dùng `crypto.randomUUID` (không có trên trang HTTP thuần trong LAN).
+- [x] **Web**: route `/local?bots=1..3&runes=0|1` (`LocalGamePage` + hook `useLocalGame`, cùng hình dạng với `useGameSocket` nên dùng lại nguyên `GameView`); trang Play có thêm hình tròn thứ năm "Chơi với máy" (chọn số bot và bật/tắt Rune). Rời game quay về `/play`; tải lại trang bắt đầu ván mới (không lưu ván dở). `GameView` có prop `coinsEnabled` (tắt cho ván này: không tính xu, không lưu thống kê).
+- [x] `apps/web` thêm phụ thuộc `@rune-race/bot-ai`; `tsconfig` của `bot-ai` thêm `lib: DOM` (cho kiểu `setTimeout`).
+- [x] **Test**: 10 test mới cho `LocalGame` (dùng fake timer): dựng ván, số bot hợp lệ, bot tự chơi và tự tung xúc xắc thay người chơi đang treo, lệnh sai bị từ chối, subscriber nhận snapshot tăng dần, `stop()` dọn hết timer, và **chơi trọn một ván tới `finished`** ở cả chế độ cổ điển và rune. bot-ai 19 test xanh; `pnpm type-check` sạch; `pnpm build:app` thành công; test server 105 và game-engine 92 vẫn xanh.
+- [x] **Thử trên trình duyệt** (dev server): hình tròn mới + form hiển thị đúng; ván 3 bot có Rune: bot đặt rune, đếm ngược giai đoạn đặt chạy, lượt xoay vòng; ván cổ điển 1 bot: bot đi trước, tới lượt mình hiện nút "Tung xúc xắc" cùng đếm ngược "Tự tung sau 8s", bấm tung thì xúc xắc chạy và lượt sang bot.
+- Giới hạn: tôi chưa chơi tay trọn một ván trên trình duyệt (bằng chứng cho ván trọn vẹn là test). Ván chơi với máy vẫn gọi `/api/players/<id>/cosmetics` để lấy skin nhà đang dùng (thất bại thì dùng skin mặc định). Bot không chat trong chế độ này (không có khung chat). Tab bị ẩn thì trình duyệt làm chậm timer nên ván chậm lại.
 
 ## 4. Rủi ro và lưu ý
 

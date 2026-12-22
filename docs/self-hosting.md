@@ -11,6 +11,8 @@ Rune Race chạy bằng **một tiến trình Node duy nhất**: nó phục vụ
 
 Có ba cách chạy: từ mã nguồn (dưới đây), Docker, hoặc bản portable.
 
+> **Chơi một mình:** trang Play có nút **Chơi với máy** (hình con robot): ván đấu với 1-3 bot chạy hẳn trong tab trình duyệt, không tính xu và không lưu lại. Server vẫn cần để mở trang.
+
 ## Cách 1: Từ mã nguồn
 
 ```bash

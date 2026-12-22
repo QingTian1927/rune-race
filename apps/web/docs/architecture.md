@@ -16,6 +16,7 @@ Defined in `apps/web/src/App.tsx`:
 | `/shop` | `ShopPage` | Coin shop for house skins (3D preview) |
 | `/lobby/:lobbyId` | `LobbyPage` | Colors, ready, host controls |
 | `/game/:gameId` | `OnlineGamePage` | Live multiplayer viewport |
+| `/local?bots=1..3&runes=0\|1` | `LocalGamePage` | Game against the computer, run entirely in the tab (no socket) |
 
 ## Layering
 
@@ -79,6 +80,7 @@ Shared shell for local and online: 3D viewport + warm glass HUD overlay + option
 | Prop | Role |
 |------|------|
 | `canRoll` | Page computes: my turn + (`waiting_roll` \| `leave_stable_phase`) + not presenting dice + game playing |
+| `coinsEnabled` | Default `true`. `false` for games against the computer: hides coin rewards (nothing is recorded) |
 | `localPlayerId` | Online: restricts move-selection arrows to this client |
 | `isPresentingDice` | From `usePresentationGameState`; gates token motion and parts of HUD timing |
 | `autoResolveRolled` | Local only: auto-pick sole legal move after dice gate |
@@ -150,6 +152,12 @@ Re-emits `lobby:join` when `lobbyPresence` is set so the client stays in the lob
 
 The hook also accepts the optional account token so authenticated sessions (guest or registered) stay aligned with the socket handshake.
 
+### `useLocalGame(config | null)`
+
+Game against the computer with no server: creates a `LocalGame` (from `@rune-race/bot-ai`) for the given `{ humanId, humanName, botCount, runesEnabled }`, shows its `ClientGameSnapshot`s through `usePresentationGameState`, and starts a new game when the config changes. Returns the same shape as `useGameSocket` (minus `connected`) so `LocalGamePage` can feed the same `GameView`. Command errors from the engine land in `error`.
+
+`LocalGame` stands in for the server's `GameStore` + `BotManager` for one game: authoritative state, bot driver, turn timeouts (auto-roll after 10 s, auto-move after 20 s) and the rune placement tick. Settings live in the URL (`lib/localGamePath.ts`); reloading starts a fresh game.
+
 ### `useRoomChat(lobbyId, playerId, authToken?)`
 
 Lobby-scoped chat: `chat:sync_request` on connect, listens for `chat:history` / `chat:message`, emits `chat:send`.
@@ -184,7 +192,8 @@ Reads/writes `rune-race-audio-volume`; wired into `GameSettingsOverlay` from `Ga
 | Package | Client usage |
 |---------|----------------|
 | `@rune-race/shared` | Types, socket event typings, Zod, `HOUSE_CATALOG`, cosmetics helpers |
-| `@rune-race/game-engine` | Local game + same rules as server |
+| `@rune-race/game-engine` | Same rules as the server (resolved through its `browser` export condition) |
+| `@rune-race/bot-ai` | `LocalGame`: the in-tab game against bots (`/local`) |
 
 ## Configuration
 

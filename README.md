@@ -22,6 +22,7 @@ Race your horses home in a modern online take on Ludo / Parcheesi. Draw powerful
 - **Secret markers** — place support boosts or nasty traps without revealing the card type.
 - **Spoofed identity** — pin someone else’s face on your marker and watch the table spiral.
 - **Live multiplayer** — create a room, invite friends, or jump in with bots.
+- **Play vs computer** — "Chơi với máy" on the Play page runs a whole game against 1–3 bots inside your browser tab, with no server connection needed for the game itself.
 - **3D board** — watch every hop and Rune trigger unfold on a living board.
 
 ## How a match feels
