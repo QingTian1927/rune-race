@@ -55,7 +55,7 @@ Neither the operator nor JJ & Co. (Rune Race Team) is liable for indirect damage
 
 ## 9. Third-party services
 
-Rune Race does not integrate third-party sign-in or storage services. The web page currently loads fonts and icons from **Google Fonts** and **jsDelivr**; use of those is subject to each provider's terms and policies.
+Rune Race does not integrate third-party sign-in, storage or content-delivery services; the game page is served entirely by the server you connect to. Links to other sites (for example the team's social media page) are subject to those sites' own terms and policies.
 
 ## 10. Privacy
 

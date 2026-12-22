@@ -88,7 +88,7 @@ If you are a parent or guardian and believe a child has provided information, pl
 
 Rune Race does not use third-party services to store or process your account or gameplay data.
 
-The web page currently loads its fonts and icons from public content delivery networks — **Google Fonts** and **jsDelivr**. When the page loads, those providers receive your IP address and basic browser details under their own policies.
+The web page also does not contact third parties when it loads: its fonts, icons, images and 3D models are all served by the server itself, so no outside provider receives your IP address from the game page. (Links you choose to click, such as the team's social media page, lead to other sites with their own policies.)
 
 ## 10. Changes to this policy
 

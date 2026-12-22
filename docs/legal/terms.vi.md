@@ -55,7 +55,7 @@ Người vận hành và JJ & Co. (Rune Race Team) không chịu trách nhiệm 
 
 ## 9. Dịch vụ bên thứ ba
 
-Rune Race không tích hợp dịch vụ đăng nhập hay lưu trữ của bên thứ ba. Trang web hiện đang tải phông chữ và biểu tượng từ **Google Fonts** và **jsDelivr**; việc sử dụng các dịch vụ đó tuân theo điều khoản và chính sách riêng của từng nhà cung cấp.
+Rune Race không tích hợp dịch vụ đăng nhập, lưu trữ hay phân phối nội dung của bên thứ ba; trang game do chính máy chủ bạn kết nối phục vụ hoàn toàn. Các liên kết tới trang khác (ví dụ trang mạng xã hội của nhóm) tuân theo điều khoản và chính sách riêng của những trang đó.
 
 ## 10. Quyền riêng tư
 

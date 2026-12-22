@@ -88,7 +88,7 @@ Nếu bạn là phụ huynh hoặc người giám hộ và tin rằng trẻ em �
 
 Rune Race không dùng dịch vụ bên thứ ba để lưu trữ hay xử lý dữ liệu tài khoản và gameplay của bạn.
 
-Trang web hiện đang tải phông chữ và biểu tượng từ các mạng phân phối nội dung công cộng — **Google Fonts** và **jsDelivr**. Khi trang tải, các bên này nhận địa chỉ IP và thông tin trình duyệt cơ bản của bạn theo chính sách riêng của họ.
+Trang web cũng không liên lạc với bên thứ ba khi tải: phông chữ, biểu tượng, hình ảnh và mô hình 3D đều do chính máy chủ phục vụ, nên không có nhà cung cấp bên ngoài nào nhận địa chỉ IP của bạn từ trang game. (Các liên kết bạn chủ động bấm, chẳng hạn trang mạng xã hội của nhóm, dẫn tới trang khác có chính sách riêng.)
 
 ## 10. Thay đổi chính sách
 
