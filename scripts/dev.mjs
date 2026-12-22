@@ -1,5 +1,5 @@
 /**
- * Monorepo dev launcher. Forwards `--host` only to Vite apps (web, admin),
+ * Monorepo dev launcher. Forwards `--host` only to the Vite app (web),
  * not to tsc -w or tsx watch.
  */
 import { spawn } from 'node:child_process'
@@ -30,15 +30,7 @@ const libArgs = [
   'dev',
 ]
 
-const appArgs = [
-  '-r',
-  '--parallel',
-  '--filter',
-  '@rune-race/web',
-  '--filter',
-  '@rune-race/admin',
-  'dev',
-]
+const appArgs = ['-r', '--parallel', '--filter', '@rune-race/web', 'dev']
 if (host) {
   appArgs.push('--host')
 }

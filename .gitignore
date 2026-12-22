@@ -3,12 +3,15 @@ node_modules/
 dist/
 build/
 .env
+# Local SQLite database (see DATA_DIR)
+/data/
+# Output of `pnpm package:portable`
+/release/
 .DS_Store
 .vscode/
 .idea/
 coverage/
 .pnp.*
-supabase/.temp/
 
 # Local operational scripts (kept on disk, not published)
 scripts/import-users/

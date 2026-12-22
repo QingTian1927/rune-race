@@ -7,26 +7,28 @@
     "packages/*"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=22.13"
   },
   "scripts": {
     "setup": "pnpm install",
     "dev:web": "pnpm --filter @rune-race/web dev",
-    "dev:admin": "pnpm --filter @rune-race/admin dev",
     "dev:server": "pnpm --filter @rune-race/server dev",
     "dev": "node scripts/dev.mjs",
     "dev:host": "node scripts/dev.mjs --host",
     "build": "pnpm -r build",
     "build:web": "pnpm --filter @rune-race/web build",
-    "build:admin": "pnpm build:shared && pnpm --filter @rune-race/admin build",
     "build:server": "pnpm build:shared && pnpm build:game-engine && pnpm build:bot-ai && pnpm --filter @rune-race/server build",
-    "build:render": "pnpm build:shared && pnpm build:game-engine && pnpm build:bot-ai && pnpm build:server && pnpm build:web",
+    "build:app": "pnpm build:shared && pnpm build:game-engine && pnpm build:bot-ai && pnpm build:server && pnpm build:web",
+    "package:portable": "node scripts/make-portable.mjs",
+    "start": "pnpm build:app && pnpm start:server",
+    "start:server": "pnpm --filter @rune-race/server start",
+    "reset-password": "pnpm --filter @rune-race/server reset-password",
     "build:shared": "pnpm --filter @rune-race/shared build",
     "build:game-engine": "pnpm --filter @rune-race/game-engine build",
     "build:bot-ai": "pnpm --filter @rune-race/bot-ai build",
     "test:bot-ai": "pnpm --filter @rune-race/bot-ai test",
     "test:game-engine": "pnpm --filter @rune-race/game-engine test",
     "test:server": "pnpm --filter @rune-race/server test",
-    "type-check": "pnpm --filter @rune-race/web type-check && pnpm --filter @rune-race/admin type-check"
+    "type-check": "pnpm build:shared && pnpm build:game-engine && pnpm build:bot-ai && pnpm --filter @rune-race/server type-check && pnpm --filter @rune-race/web type-check"
   }
 }
