@@ -25,8 +25,14 @@ const name = `rune-race-portable-${process.platform}-${process.arch}`
 const releaseDir = path.join(repo, 'release')
 const out = path.join(releaseDir, name)
 
+/** Quotes a shell argument. None of ours contains a quote, so refuse one instead of trying to escape it. */
+function quote(arg) {
+  if (arg.includes('"')) throw new Error(`Cannot pass an argument containing a quote to the shell: ${arg}`)
+  return /\s/.test(arg) ? `"${arg}"` : arg
+}
+
 function run(command, args, options = {}) {
-  const line = [command, ...args.map((arg) => (/[\s"]/.test(arg) ? `"${arg.replace(/"/g, '\\"')}"` : arg))].join(' ')
+  const line = [command, ...args.map(quote)].join(' ')
   console.log(`> ${line}`)
   // One command string (not an args array) so the shell runs it as typed; pnpm is pnpm.cmd on Windows.
   const result = spawnSync(line, { cwd: repo, stdio: 'inherit', shell: true, ...options })
