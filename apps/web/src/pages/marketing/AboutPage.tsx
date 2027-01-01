@@ -1,6 +1,7 @@
 import { PageMeta } from '../../components/marketing/PageMeta'
 import { PlayCta } from '../../components/marketing/PlayCta'
 import { Reveal } from '../../components/marketing/Reveal'
+import { SOLO_ONLY } from '../../lib/soloMode'
 
 const TEAM = [
   { initials: 'LN', name: 'Lê Phương Linh Nga', role: 'Leader' },
@@ -63,7 +64,10 @@ export default function AboutPage() {
             <Reveal className="goal-card surface">
               <i className="bi bi-browser-chrome" aria-hidden="true" />
               <h3>Vào game nhanh</h3>
-              <p>Ưu tiên trải nghiệm web để người chơi mở link, tạo phòng và bắt đầu mà không cần cài đặt phức tạp.</p>
+              <p>
+                Ưu tiên trải nghiệm web để người chơi {SOLO_ONLY ? 'mở link' : 'mở link, tạo phòng'} và bắt đầu mà không
+                cần cài đặt phức tạp.
+              </p>
             </Reveal>
           </div>
         </section>
@@ -151,7 +155,11 @@ export default function AboutPage() {
 
         <PlayCta
           title="Muốn trải nghiệm thành quả của nhóm?"
-          description="Vào game ngay trên trình duyệt và mời bạn bè cùng thử các Rune bí mật."
+          description={
+            SOLO_ONLY
+              ? 'Vào game ngay trên trình duyệt và thử các Rune bí mật cùng bot.'
+              : 'Vào game ngay trên trình duyệt và mời bạn bè cùng thử các Rune bí mật.'
+          }
         />
       </main>
     </>

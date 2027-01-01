@@ -6,6 +6,7 @@ import {
   SITE_NAME,
   SITE_URL,
 } from './siteConfig'
+import { SOLO_ONLY } from './soloMode'
 
 export { PRERENDER_PATHS } from './prerenderPaths'
 
@@ -18,9 +19,10 @@ export type PageSeo = {
 export const PAGE_SEO: Record<string, PageSeo> = {
   '/': {
     path: '/',
-    title: 'Rune Race | Cá ngựa online · chơi ẩn danh',
-    description:
-      'Rune Race là game Cá ngựa online có Rune, marker bí mật và cơ chế giả danh. Vào phòng nhanh, chơi cùng bạn bè ngay trên trình duyệt.',
+    title: SOLO_ONLY ? 'Rune Race | Cá ngựa có Rune, chơi với máy' : 'Rune Race | Cá ngựa online · chơi ẩn danh',
+    description: SOLO_ONLY
+      ? 'Rune Race là game Cá ngựa có Rune, marker bí mật và cơ chế giả danh. Chơi với máy ngay trên trình duyệt.'
+      : 'Rune Race là game Cá ngựa online có Rune, marker bí mật và cơ chế giả danh. Vào phòng nhanh, chơi cùng bạn bè ngay trên trình duyệt.',
   },
   '/about': {
     path: '/about',
