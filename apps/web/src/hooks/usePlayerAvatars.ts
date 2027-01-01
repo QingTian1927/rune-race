@@ -1,6 +1,7 @@
 import { BOT_AVATAR_SENTINEL, isBotPlayerId } from '@rune-race/shared'
 import { useEffect, useMemo, useState } from 'react'
 import { fetchProfileById } from '../lib/api'
+import { SOLO_ONLY } from '../lib/soloMode'
 
 /**
  * Loads public profile avatars for registered players in a game.
@@ -30,7 +31,7 @@ export function usePlayerAvatars(
 
   useEffect(() => {
     const ids = idsKey ? idsKey.split('|').filter((id) => !isBotPlayerId(id)) : []
-    if (!ids.length) {
+    if (SOLO_ONLY || !ids.length) {
       setFetchedAvatars({})
       return
     }

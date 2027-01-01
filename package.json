@@ -17,6 +17,7 @@
     "dev:host": "node scripts/dev.mjs --host",
     "build": "pnpm -r build",
     "build:web": "pnpm --filter @rune-race/web build",
+    "build:solo": "pnpm build:shared && pnpm build:game-engine && pnpm build:bot-ai && pnpm --filter @rune-race/web build:solo",
     "build:server": "pnpm build:shared && pnpm build:game-engine && pnpm build:bot-ai && pnpm --filter @rune-race/server build",
     "build:app": "pnpm build:shared && pnpm build:game-engine && pnpm build:bot-ai && pnpm build:server && pnpm build:web",
     "package:portable": "node scripts/make-portable.mjs",

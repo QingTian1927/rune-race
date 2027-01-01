@@ -9,9 +9,17 @@ type GameHeaderProps = {
   onNameChange: (value: string) => void
   onNameBlur: () => void
   topNavExtra?: ReactNode
+  /** Off in the solo-only build, which has no server to hold accounts. */
+  showAccountLinks?: boolean
 }
 
-export function GameHeader({ name, onNameChange, onNameBlur, topNavExtra }: GameHeaderProps) {
+export function GameHeader({
+  name,
+  onNameChange,
+  onNameBlur,
+  topNavExtra,
+  showAccountLinks = true,
+}: GameHeaderProps) {
   const { signOut, isRegistered, loading: authLoading } = useAuth()
   const { avatarEmoji, isAnon } = usePlayerIdentity()
   const profilePath = useMyProfilePath()
@@ -30,7 +38,7 @@ export function GameHeader({ name, onNameChange, onNameBlur, topNavExtra }: Game
             </Link>
           </>
         ) : null}
-        {isRegistered ? (
+        {!showAccountLinks ? null : isRegistered ? (
           <button type="button" className="nav-btn" onClick={() => void signOut()}>
             Đăng xuất
           </button>
