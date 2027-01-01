@@ -1,0 +1,26 @@
+# Render Blueprint for the solo-only site: play against the computer, entirely in the browser.
+# It is a static site: no server, no database, no secrets.
+# The full multiplayer server is self-hosted instead (docs/self-hosting.md).
+#
+# Deploy: Render Dashboard -> New -> Blueprint -> connect this repo and pick the branch with this file.
+
+services:
+  - type: web
+    name: rune-race-solo
+    runtime: static
+    # Each package is built directly (no nested `pnpm` calls) with the pnpm version that wrote the lockfile.
+    buildCommand: >-
+      corepack pnpm@10.34.5 install --frozen-lockfile &&
+      corepack pnpm@10.34.5 --filter @rune-race/shared build &&
+      corepack pnpm@10.34.5 --filter @rune-race/game-engine build &&
+      corepack pnpm@10.34.5 --filter @rune-race/bot-ai build &&
+      corepack pnpm@10.34.5 --filter @rune-race/web build:solo
+    staticPublishPath: apps/web/dist-solo
+    # /local and /guide are routes inside the app; serve it for any path that is not a file.
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
