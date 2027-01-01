@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { buildLocalGamePath, LOCAL_MAX_BOTS, LOCAL_MIN_BOTS } from '../../lib/localGamePath'
+import { SOLO_ONLY } from '../../lib/soloMode'
 
 const BOT_COUNTS = Array.from(
   { length: LOCAL_MAX_BOTS - LOCAL_MIN_BOTS + 1 },
@@ -38,7 +39,9 @@ export function SoloGamePanel({ active, onStart }: SoloGamePanelProps) {
         </div>
         <div>
           <div className="panel-title">Chơi với máy</div>
-          <div className="panel-subtitle">Chạy ngay trên trình duyệt — không cần mạng</div>
+          <div className="panel-subtitle">
+            {SOLO_ONLY ? 'Chạy ngay trên trình duyệt' : 'Chạy ngay trên trình duyệt — không cần mạng'}
+          </div>
         </div>
       </div>
       <div className="panel-body">
@@ -81,7 +84,8 @@ export function SoloGamePanel({ active, onStart }: SoloGamePanelProps) {
           </label>
         </div>
         <p className="muted">
-          Ván chơi với máy không tính xu và không được lưu lại. Tải lại trang sẽ bắt đầu ván mới.
+          {SOLO_ONLY ? 'Ván chơi không được lưu lại.' : 'Ván chơi với máy không tính xu và không được lưu lại.'}{' '}
+          Tải lại trang sẽ bắt đầu ván mới.
         </p>
         <button type="button" className="game-btn btn-teal" onClick={handleStart}>
           <span className="btn-icon">

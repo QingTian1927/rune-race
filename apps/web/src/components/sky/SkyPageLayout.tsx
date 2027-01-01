@@ -9,7 +9,6 @@ type SkyPageLayoutProps = {
   footer?: ReactNode
   /** Extra controls rendered at the start of the fixed top nav (e.g. lobby back). */
   topNavExtra?: ReactNode
-  showAccountLinks?: boolean
 }
 
 export function SkyPageLayout({
@@ -19,7 +18,6 @@ export function SkyPageLayout({
   onPlayerNameBlur,
   footer,
   topNavExtra,
-  showAccountLinks,
 }: SkyPageLayoutProps) {
   return (
     <div className="page">
@@ -28,7 +26,6 @@ export function SkyPageLayout({
         onNameChange={onPlayerNameChange}
         onNameBlur={onPlayerNameBlur}
         topNavExtra={topNavExtra}
-        showAccountLinks={showAccountLinks}
       />
       {children}
       {footer}

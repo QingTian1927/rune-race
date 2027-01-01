@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Helmet } from 'react-helmet-async'
 import { Link } from 'react-router-dom'
 import { SkyPageLayout } from '../components/sky/SkyPageLayout'
 import { SoloGamePanel } from '../components/sky/SoloGamePanel'
@@ -14,8 +15,10 @@ export default function SoloHomePage() {
       playerName={name}
       onPlayerNameChange={setName}
       onPlayerNameBlur={saveName}
-      showAccountLinks={false}
     >
+      <Helmet>
+        <title>Rune Race | Cá ngựa có Rune, chơi với máy</title>
+      </Helmet>
       <div className="screen active home-screen" data-home-state="form">
         <div className="home-forms">
           <div className="home-form-stage">

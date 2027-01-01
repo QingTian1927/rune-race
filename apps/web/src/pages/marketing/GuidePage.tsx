@@ -4,6 +4,7 @@ import { PlayCta } from '../../components/marketing/PlayCta'
 import { Reveal } from '../../components/marketing/Reveal'
 import { RulesAccordion } from '../../components/marketing/RulesAccordion'
 import { RuneLibrary } from '../../components/marketing/RuneLibrary'
+import { SOLO_ONLY } from '../../lib/soloMode'
 
 const GUIDE_NAV = [
   { href: '#quick-start', label: 'Bắt đầu nhanh' },
@@ -14,10 +15,13 @@ const GUIDE_NAV = [
   { href: '#detailed-rules', label: 'Luật chi tiết' },
 ] as const
 
+// Coins only exist in online games, so the solo-only build has neither the section nor its link.
+const NAV_ITEMS = GUIDE_NAV.filter(({ href }) => !SOLO_ONLY || href !== '#coins')
+
 export default function GuidePage() {
   return (
     <>
-      <PageMeta path="/guide" />
+      {SOLO_ONLY ? null : <PageMeta path="/guide" />}
       <main>
         <Reveal className="page-hero">
           <span className="eyebrow">
@@ -29,7 +33,7 @@ export default function GuidePage() {
             Rune bên dưới.
           </p>
           <nav className="guide-nav" aria-label="Mục lục hướng dẫn">
-            {GUIDE_NAV.map(({ href, label }) => (
+            {NAV_ITEMS.map(({ href, label }) => (
               <a key={href} href={href}>
                 {label}
               </a>
@@ -44,15 +48,19 @@ export default function GuidePage() {
             </span>
             <h2 className="section-title">Đưa đủ quân ngựa về đích</h2>
             <p className="section-copy">
-              Rune Race giữ luật nền quen thuộc của Cá ngựa. Tùy chế độ phòng, mỗi người điều khiển 4 quân (Classic)
-              hoặc 2 quân (Rune). Điểm mới nằm ở khay Rune, marker bí mật và cơ chế giả danh.
+              Rune Race giữ luật nền quen thuộc của Cá ngựa. {SOLO_ONLY ? 'Tùy bạn bật hay tắt Rune' : 'Tùy chế độ phòng'}, mỗi người điều
+              khiển 4 quân (Classic) hoặc 2 quân (Rune). Điểm mới nằm ở khay Rune, marker bí mật và cơ chế giả danh.
             </p>
           </Reveal>
           <div className="step-grid">
             <Reveal className="step-card surface">
               <div className="step-number">1</div>
-              <h3>Vào phòng</h3>
-              <p>Tạo phòng, nhập mã phòng hoặc tìm trận nhanh. Một ván hỗ trợ từ 2 đến 4 người chơi.</p>
+              <h3>{SOLO_ONLY ? 'Chọn đối thủ' : 'Vào phòng'}</h3>
+              <p>
+                {SOLO_ONLY
+                  ? 'Chọn từ 1 đến 3 bot, bật hoặc tắt Rune, rồi bấm Bắt đầu.'
+                  : 'Tạo phòng, nhập mã phòng hoặc tìm trận nhanh. Một ván hỗ trợ từ 2 đến 4 người chơi.'}
+              </p>
             </Reveal>
             <Reveal className="step-card surface">
               <div className="step-number">2</div>
@@ -74,6 +82,7 @@ export default function GuidePage() {
           </div>
         </section>
 
+        {SOLO_ONLY ? null : (
         <section className="section section-sm" id="coins">
           <Reveal className="section-head">
             <span className="eyebrow">
@@ -148,6 +157,7 @@ export default function GuidePage() {
             </Reveal>
           </div>
         </section>
+        )}
 
         <section className="section section-sm" id="turn-flow">
           <Reveal className="section-head">
@@ -224,7 +234,7 @@ export default function GuidePage() {
               <h3>Chỉ đặt trên đường đi chung</h3>
               <p>
                 Không đặt marker tại ô đang có quân ngựa hoặc trong đường về đích riêng. Mỗi ô chỉ chứa tối đa một
-                marker. Nếu hai người chọn cùng một ô, request được server nhận trước sẽ giữ ô.
+                marker. Nếu hai người chọn cùng một ô, người đặt trước sẽ giữ ô.
               </p>
             </Reveal>
             <Reveal className="story-panel surface">
@@ -364,7 +374,11 @@ export default function GuidePage() {
 
         <PlayCta
           title="Đã sẵn sàng thử một ván?"
-          description="Học luật nhanh nhất bằng cách vào game và trải nghiệm Rune cùng bạn bè."
+          description={
+            SOLO_ONLY
+              ? 'Học luật nhanh nhất bằng cách chơi thử một ván với máy.'
+              : 'Học luật nhanh nhất bằng cách vào game và trải nghiệm Rune cùng bạn bè.'
+          }
         />
       </main>
     </>
