@@ -6,15 +6,25 @@ export type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>
 
 let socket: GameSocket | null = null
 let currentToken: string | null = null
+let onAuthInvalid: (() => void) | null = null
+
+/** Called when the server rejects the handshake token (expired, wrong secret, or the account no longer exists). */
+export function setAuthInvalidHandler(handler: (() => void) | null): void {
+  onAuthInvalid = handler
+}
 
 export function getSocket(token?: string | null): GameSocket {
   if (!socket) {
     currentToken = token ?? null
-    socket = io(API_BASE || undefined, {
+    const created: GameSocket = io(API_BASE || undefined, {
       transports: ['websocket', 'polling'],
       autoConnect: true,
       auth: currentToken ? { token: currentToken } : undefined,
     })
+    created.on('connect_error', (error) => {
+      if (error.message === 'AUTH_INVALID') onAuthInvalid?.()
+    })
+    socket = created
   } else if ((token ?? null) !== currentToken) {
     // JWT refresh must not drop an active lobby/game socket.
     currentToken = token ?? null

@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { fetchProfile, type Profile } from '../lib/api'
-import { supabase } from '../lib/supabase'
+import { logout } from '../lib/authClient'
 import { useAuth } from './useAuth'
 
 type PlayerProfileContextValue = {
@@ -26,7 +26,7 @@ export function PlayerProfileProvider({ children }: { children: React.ReactNode 
       setProfile(await fetchProfile(accessToken))
     } catch (err) {
       if (err instanceof Error && err.message === 'SESSION_EXPIRED') {
-        await supabase.auth.signOut()
+        logout()
       }
       setProfile(null)
     } finally {

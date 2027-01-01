@@ -4,15 +4,17 @@
 
 Development: `http://localhost:3000`
 
-The web client uses `VITE_API_URL` (empty = same origin). Vite dev server proxies `/api` and `/socket.io` to port 3000.
+In production the server also serves the built web app, so the browser uses the same origin for the page, `/api` and `/socket.io` (`VITE_API_URL` stays empty). In development the Vite dev server proxies `/api` and `/socket.io` to port 3000.
 
-Authenticated routes expect `Authorization: Bearer <supabase_access_token>`.
+Authenticated routes expect `Authorization: Bearer <token>`, the token returned by `/api/auth/guest`, `/register`, `/login` or `/me` (see [Accounts & auth](#accounts--auth)).
 
 ## Routes
 
-### `GET /`
+### `GET /` and client routes
 
-Server status.
+When `apps/web/dist` (or `WEB_DIST`) exists, `GET /` and every other browser route (`/play`, `/lobby/:id`, `/about`...) return the web app: prerendered pages for their own route, `index.html` for the rest. Missing files, unknown `/api/*` paths and non-GET requests return `404` JSON.
+
+Without a web build, `GET /` returns the server status instead:
 
 ```json
 { "message": "Rune Race Server", "status": "running" }
@@ -20,7 +22,7 @@ Server status.
 
 ### `GET /health`
 
-Liveness probe for load balancers (always `200` while the process is running).
+Liveness probe (always `200` while the process is running).
 
 ```json
 {
@@ -46,8 +48,7 @@ Readiness probe for clients (marketing badge, incident banners) and operators.
   "checks": {
     "api": { "status": "ok" },
     "socket": { "status": "ok" },
-    "database": { "status": "ok" },
-    "analytics": { "status": "ok" }
+    "database": { "status": "ok" }
   }
 }
 ```
@@ -55,7 +56,7 @@ Readiness probe for clients (marketing badge, incident banners) and operators.
 `status` values: `ready` | `degraded` | `down`.  
 Per-check `status`: `ok` | `warn` | `fail` | `skipped`.
 
-**Admin detail** — `GET /ready?detail=admin` adds latency, messages, uptime, live counters, and dependency flags:
+**Operator detail** — `GET /ready?detail=admin` adds latency, messages, uptime, live counters, and dependency flags (no authentication):
 
 ```json
 {
@@ -66,8 +67,7 @@ Per-check `status`: `ok` | `warn` | `fail` | `skipped`.
   "checks": {
     "api": { "status": "ok", "critical": true, "latencyMs": 0 },
     "socket": { "status": "ok", "critical": true, "latencyMs": 0 },
-    "database": { "status": "ok", "critical": true, "latencyMs": 42 },
-    "analytics": { "status": "ok", "critical": false, "latencyMs": 0 }
+    "database": { "status": "ok", "critical": true, "latencyMs": 1 }
   },
   "metrics": {
     "activeLobbies": 3,
@@ -76,9 +76,7 @@ Per-check `status`: `ok` | `warn` | `fail` | `skipped`.
     "matchmakingQueueSize": 0
   },
   "dependencies": {
-    "supabaseConfigured": true,
-    "analyticsSchedulerActive": true,
-    "corsRestricted": true
+    "corsRestricted": false
   }
 }
 ```
@@ -89,18 +87,9 @@ Checks:
 | --- | --- | --- |
 | `api` | yes | HTTP server responding |
 | `socket` | yes | Socket.IO attached and HTTP server listening |
-| `database` | no | Supabase reachable (`app_settings` ping); failures degrade status but do not block room creation |
-| `analytics` | no | Hourly rollup scheduler running when Supabase is configured |
+| `database` | yes | SQLite answers a `SELECT 1` (accounts, coins and items live there); a slow answer (>= 2 s) is `warn` |
 
-Only `api` and `socket` failures produce `down`. Database or analytics issues produce `degraded`.
-
-### `GET /api/public/feature-flags`
-
-Public client toggles (no auth).
-
-```json
-{ "accountNudgeEnabled": true }
-```
+A failed critical check produces `down` (`503`); a `warn` produces `degraded`.
 
 ### `GET /api/rooms`
 
@@ -208,7 +197,50 @@ Enqueue for auto-match. Creates a **public** lobby when matched.
 
 Poll queue/match state (same shape as join response).
 
-### Profile & auth
+### Accounts & auth
+
+Accounts are local to this server (SQLite). There is no email, OAuth or password recovery (the host runs `pnpm reset-password`, see [self-hosting](../../../docs/self-hosting.md)).
+
+Guest, register, login and `me` all return the same session:
+
+```json
+{
+  "token": "<signed token>",
+  "user": { "id": "uuid", "username": "alice", "isAnon": false, "displayName": "Alice" }
+}
+```
+
+`username` is `null` for guests. Errors are `{ "error": "...", "code": "..." }` with codes such as `USERNAME_TAKEN`, `INVALID_USERNAME`, `INVALID_PASSWORD`, `INVALID_CREDENTIALS`, `ALREADY_SIGNED_IN`, `RATE_LIMITED` (with a `Retry-After` header). Usernames are 3-20 characters of `[A-Za-z0-9_.-]`, unique case-insensitively; passwords are 8-128 characters.
+
+Tokens are HMAC-signed. **Guest tokens never expire** (a guest has no password, so an expired token would orphan their coins and items); registered tokens last 30 days and `GET /api/auth/me` issues a fresh one.
+
+#### `POST /api/auth/guest`
+
+Body `{ "displayName"?: string }`. Creates a guest account (`201`). Called with a valid token it returns that account (`200`) instead of creating another. Rate limited per IP.
+
+#### `POST /api/auth/register`
+
+Body `{ "username", "password", "displayName"?, "fullName"?, "phone"? }`. With a guest token in `Authorization` the guest is **upgraded in place**: same id, coins, items and display name. With a registered token: `409 ALREADY_SIGNED_IN`. A display name is never taken from the username.
+
+#### `POST /api/auth/login`
+
+Body `{ "username", "password" }`. Unknown user and wrong password answer identically (`401 INVALID_CREDENTIALS`). Rate limited per IP and per account.
+
+#### `GET /api/auth/me`
+
+Current account plus a refreshed token. `401` if the token is invalid, expired, or the account no longer exists.
+
+#### `PATCH /api/auth/password`
+
+Registered accounts only. Body `{ "currentPassword", "newPassword" }`. Existing tokens stay valid until they expire.
+
+#### `POST /api/auth/link-anon`
+
+For logging into an existing account on a device that already has a guest session. Authenticated as the account; body `{ "anonToken": "<the guest's token>" }`. The guest is proven by its own token, never by its (public) id, and only guest accounts can be merged. Stats, coins, items and play time move to the account and the guest is deleted.
+
+Response: `{ "merged": boolean, "profile": Profile }`. Afterwards the client should reconnect its socket with the account's token.
+
+### Profile
 
 #### `GET /api/profile`
 
@@ -216,25 +248,19 @@ Authenticated user's full profile (includes phone and `equipped_house_id`). `401
 
 #### `GET /api/profile/:id`
 
-Public profile by user id (no phone). Includes `equipped_house_id` for house cosmetics display.
+Public profile by user id of a **registered** account (no phone, no username). Includes `equipped_house_id` for house cosmetics display. Guests have no public profile (`404`).
 
 #### `PATCH /api/profile`
 
-Update own profile fields: `displayName`, `bio`, `avatarEmoji`, `phone`.
+Update own profile fields: `displayName`, and (registered accounts only) `bio`, `avatarEmoji`, `phone`.
 
 #### `PATCH /api/player/display-name`
 
 Update display name only: `{ "displayName": "..." }`.
 
-#### `POST /api/auth/link-anon`
-
-Merge anonymous profile into newly registered account: `{ "anonId": "..." }`.
-
-Response: `{ "merged": boolean, "profile": Profile }`.
-
 ### Shop (house cosmetics)
 
-Catalog and pricing live in `@rune-race/shared` (`HOUSE_CATALOG`). Purchases debit `profiles.coins` and record rows in `player_cosmetics` and `coin_spend_transactions` (server-only via service role; RLS deny-all on those tables).
+Catalog and pricing live in `@rune-race/shared` (`HOUSE_CATALOG`). A purchase runs in one SQLite transaction: it checks ownership, deducts coins only if the balance covers the price, grants the item in `player_cosmetics` and logs it in `coin_spend_transactions`.
 
 #### `GET /api/shop/catalog`
 
@@ -269,7 +295,7 @@ Authenticated inventory. `401` if no valid token.
 }
 ```
 
-`house_default` is always included in `ownedHouseIds`. Works for registered and anonymous Supabase sessions.
+`house_default` is always included in `ownedHouseIds`. Works for registered accounts and guests.
 
 #### `POST /api/shop/purchase`
 
@@ -303,12 +329,6 @@ Public equipped house for board rendering (no auth).
 
 Returns `house_default` when profile is missing or id is invalid.
 
-### Admin (separate admin app)
-
-- `GET /api/admin/analytics/*` — live stats, timeseries, top players
-- `GET /api/admin/users/report` — registered users list for Excel export (PII; admin only)
-- `GET/PATCH /api/admin/settings` — server-side settings
-
 ### `POST /dev/create-room` (deprecated)
 
 Legacy helper; prefer `POST /api/rooms`. Returns `lobbyId`, `joinCode`.
@@ -316,5 +336,5 @@ Legacy helper; prefer `POST /api/rooms`. Returns `lobbyId`, `joinCode`.
 ## Notes
 
 - HTTP does not join the socket room; always follow with `lobby:join`.
-- `playerId` is client-generated (`anon-{uuid}`) or Supabase user id when authenticated.
+- Player ids are **public** (lobby snapshots broadcast them), so knowing an id proves nothing. An authenticated request or socket always acts as its own account. An unauthenticated one may only use ids that do not belong to an account (such as local `anon-{uuid}` ids); claiming an account's id is `403`.
 - Passwords are hashed server-side; never returned in list responses (host receives plaintext via `lobby:host_secrets` on socket).

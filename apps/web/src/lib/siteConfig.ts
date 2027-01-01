@@ -1,6 +1,8 @@
-/** Public site URL for canonical links and Open Graph (build-time). */
-export const SITE_URL =
-  import.meta.env.VITE_SITE_URL?.replace(/\/$/, '') ?? 'https://rune-race.onrender.com'
+/**
+ * Public origin used for canonical links and Open Graph (build-time `VITE_SITE_URL`, e.g. `https://play.example.com`).
+ * Leave it unset for a private server: links stay root-relative and nothing points at someone else's host.
+ */
+export const SITE_URL = import.meta.env.VITE_SITE_URL?.replace(/\/$/, '') ?? ''
 
 export const SITE_NAME = 'Rune Race'
 

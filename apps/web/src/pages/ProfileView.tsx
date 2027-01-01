@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { HOUSE_CATALOG } from '@rune-race/shared'
 import { fetchProfile, fetchProfileById, type PublicProfile } from '../lib/api'
 import { isAnonUser } from '../lib/authUser'
-import { supabase } from '../lib/supabase'
+import { logout } from '../lib/authClient'
 import { formatPlayTime, formatWinRate } from '../lib/formatPlayTime'
 import { PROFILE_EMOJIS } from '../lib/profileEmojis'
 import { useAuth } from '../hooks/useAuth'
@@ -40,7 +40,7 @@ export default function ProfileViewPage() {
         setProfile(await fetchProfileById(profileId))
       } catch (err) {
         if (err instanceof Error && err.message === 'SESSION_EXPIRED') {
-          await supabase.auth.signOut()
+          logout()
           setError('Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.')
           return
         }

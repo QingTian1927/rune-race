@@ -1,0 +1,22 @@
+# Rune Race self-host. Start with:  docker compose up -d --build
+# Then open http://localhost:3000 (or http://<this machine's IP>:3000 from other devices).
+services:
+  rune-race:
+    build: .
+    image: rune-race:local
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      # Only used to print the right address in the startup banner (the host port above).
+      PUBLISHED_PORT: "${PORT:-3000}"
+      # Set to true when this runs behind a reverse proxy (so rate limits see real client IPs).
+      TRUST_PROXY: "${TRUST_PROXY:-false}"
+      # Optional. Leave empty to use the auto-generated /data/auth-secret.
+      AUTH_SECRET: "${AUTH_SECRET:-}"
+    volumes:
+      # Holds rune-race.db AND auth-secret. Back up both (see docs/self-hosting.md).
+      - rune-race-data:/data
+
+volumes:
+  rune-race-data:

@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { AccountNudgeModal } from '../components/account/AccountNudgeModal'
-import { InAppBrowserPlayBanner } from '../components/auth/InAppBrowserPlayBanner'
 import {
   createRoom,
   fetchPublicRooms,
@@ -13,13 +11,12 @@ import {
   updateDisplayName,
   type PublicRoom,
 } from '../lib/api'
+import { getSession, refreshSession } from '../lib/authClient'
 import { getDisplayName } from '../lib/authUser'
-import { supabase } from '../lib/supabase'
-import { HOME_FORM_NUDGE_DELAY_MS } from '../lib/accountNudge'
 import { useAuth } from '../hooks/useAuth'
-import { useFeatureFlags } from '../hooks/useFeatureFlags'
 import { usePlayerIdentity } from '../hooks/usePlayerIdentity'
 import { ensureOnlineSession } from '../lib/ensureOnlineSession'
+import { SoloGamePanel } from '../components/sky/SoloGamePanel'
 import { getPlayerName, setPlayerName } from '../lib/playerSession'
 import { PublicRoomCard } from '../components/sky/PublicRoomCard'
 import { SkyPageLayout } from '../components/sky/SkyPageLayout'
@@ -30,7 +27,7 @@ import {
 } from '@rune-race/shared'
 
 type HomeView = 'menu' | 'form'
-type HomeForm = 'join' | 'create' | 'match' | 'public'
+type HomeForm = 'join' | 'create' | 'match' | 'public' | 'solo'
 
 type MatchSearchSession = {
   playerId: string
@@ -65,25 +62,9 @@ export default function PlayPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const { playerName } = usePlayerIdentity()
-  const { loading: authLoading, isRegistered } = useAuth()
-  const { accountNudgeEnabled, loading: flagsLoading } = useFeatureFlags()
+  const { isRegistered } = useAuth()
 
   const [name, setName] = useState(playerName || getPlayerName())
-  const [nudgeOpen, setNudgeOpen] = useState(false)
-  const formNudgeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const canShowNudge =
-    accountNudgeEnabled && !isRegistered && !authLoading && !flagsLoading
-
-  const openNudge = useCallback(() => {
-    if (!canShowNudge) return
-    setNudgeOpen(true)
-  }, [canShowNudge])
-
-  const closeNudge = useCallback(() => setNudgeOpen(false), [])
-
-  useEffect(() => {
-    if (isRegistered) setNudgeOpen(false)
-  }, [isRegistered])
   const [homeView, setHomeView] = useState<HomeView>('menu')
   const [activeForm, setActiveForm] = useState<HomeForm>('join')
   const [joinCode, setJoinCode] = useState('')
@@ -110,24 +91,6 @@ export default function PlayPage() {
     setError(lobbyError)
     navigate(location.pathname, { replace: true, state: null })
   }, [location.pathname, location.state, navigate])
-
-  useEffect(() => {
-    if (homeView !== 'menu' || !canShowNudge) return
-    const timer = window.setTimeout(() => openNudge(), 100)
-    return () => window.clearTimeout(timer)
-  }, [homeView, canShowNudge, openNudge])
-
-  useEffect(() => {
-    if (homeView !== 'form' || !canShowNudge) return
-    if (formNudgeTimerRef.current) window.clearTimeout(formNudgeTimerRef.current)
-    formNudgeTimerRef.current = window.setTimeout(() => {
-      openNudge()
-      formNudgeTimerRef.current = null
-    }, HOME_FORM_NUDGE_DELAY_MS)
-    return () => {
-      if (formNudgeTimerRef.current) window.clearTimeout(formNudgeTimerRef.current)
-    }
-  }, [homeView, activeForm, canShowNudge, openNudge])
 
   const refreshRooms = useCallback(async () => {
     try {
@@ -240,15 +203,14 @@ export default function PlayPage() {
     saveLocalName()
     const trimmed = name.trim()
     if (!trimmed || isRegistered) return
-    // Chỉ lưu local; không tạo user anon / profile DB cho đến khi vào phòng hoặc tìm trận.
-    const { data: sessionData } = await supabase.auth.getSession()
-    const session = sessionData.session
-    if (!session?.user || session.user.user_metadata?.is_anon !== true) return
+    // Chỉ lưu local; không tạo tài khoản khách cho đến khi vào phòng hoặc tìm trận.
+    const session = getSession()
+    if (!session?.user.isAnon) return
     try {
       const current = getDisplayName(session.user)
       if (current === trimmed) return
-      await updateDisplayName(session.access_token, trimmed)
-      await supabase.auth.refreshSession()
+      await updateDisplayName(session.token, trimmed)
+      await refreshSession()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Không lưu được tên')
     }
@@ -260,13 +222,11 @@ export default function PlayPage() {
   }
 
   const showHomeMenu = () => {
-    setNudgeOpen(false)
     setHomeView('menu')
     setError(null)
   }
 
   const showHomeForm = (form: HomeForm) => {
-    setNudgeOpen(false)
     setActiveForm(form)
     setHomeView('form')
     setError(null)
@@ -392,8 +352,6 @@ export default function PlayPage() {
       onPlayerNameChange={setName}
       onPlayerNameBlur={() => void saveAnonDisplayName()}
     >
-      <AccountNudgeModal open={nudgeOpen} onClose={closeNudge} />
-      <InAppBrowserPlayBanner />
       <div
         className="screen active home-screen"
         data-home-state={homeView}
@@ -436,11 +394,19 @@ export default function PlayPage() {
             >
               <i className="bi bi-globe-asia-australia" aria-hidden="true" />
             </button>
-            <Link className="guide-link" to="/guide" aria-label="Hướng dẫn chơi">
-              <i className="bi bi-question-circle-fill" aria-hidden="true" />
-              <span>Hướng dẫn chơi</span>
-            </Link>
+            <button
+              type="button"
+              className="menu-orb orb-solo"
+              onClick={() => showHomeForm('solo')}
+            >
+              <i className="bi bi-robot" aria-hidden="true" />
+              <span>Chơi với máy</span>
+            </button>
           </div>
+          <Link className="guide-link" to="/guide">
+            <i className="bi bi-question-circle-fill" aria-hidden="true" />
+            <span>Hướng dẫn chơi</span>
+          </Link>
         </div>
 
         <div id="home-forms" className="home-forms">
@@ -660,6 +626,8 @@ export default function PlayPage() {
                   </div>
                 )}
               </div>
+
+              <SoloGamePanel active={activeForm === 'solo'} onStart={saveLocalName} />
             </div>
           </div>
         </div>

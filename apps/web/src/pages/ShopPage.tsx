@@ -21,7 +21,7 @@ import {
   purchaseHouse,
   type ShopInventory,
 } from '../lib/api'
-import { supabase } from '../lib/supabase'
+import { logout } from '../lib/authClient'
 
 const COLOR_LABELS: Record<PlayerColor, string> = {
   red: 'Đỏ',
@@ -67,7 +67,7 @@ export default function ShopPage() {
       setSelectedId(inventoryRes.equippedHouseId)
     } catch (err) {
       if (err instanceof Error && err.message === 'SESSION_EXPIRED') {
-        await supabase.auth.signOut()
+        logout()
         setError('Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.')
         return
       }

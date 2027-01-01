@@ -1,6 +1,6 @@
 # Server documentation
 
-Backend contract for **Rune Race** — lobby, matchmaking, Supabase auth/profile, coin shop (house cosmetics), lobby chat, rune gameplay, and authoritative multiplayer.
+Backend contract for **Rune Race** — lobby, matchmaking, local accounts and profiles (SQLite), coin shop (house cosmetics), lobby chat, rune gameplay, and authoritative multiplayer. To run it yourself, see [Self-hosting](../../../docs/self-hosting.md).
 
 ## Read first
 
@@ -20,8 +20,8 @@ Backend contract for **Rune Race** — lobby, matchmaking, Supabase auth/profile
 | WebSocket | `ws://localhost:3000` (default namespace) |
 
 - **Package:** `apps/server`
-- **CORS:** configurable via `CLIENT_ORIGIN` (defaults permissive in development)
-- **Persistence:** lobby/game/chat state is in-memory; user profiles, coins, and house cosmetics live in Supabase
+- **Web app:** the server serves `apps/web/dist` (or `WEB_DIST`) from the same origin, so no CORS is needed; `CLIENT_ORIGIN` is only for a web app hosted elsewhere
+- **Persistence:** lobby/game/chat state is in-memory; accounts, profiles, coins, and house cosmetics live in one SQLite file (`DATA_DIR/rune-race.db`, via built-in `node:sqlite`, Node >= 22.13). Login tokens are signed with `DATA_DIR/auth-secret` (or `AUTH_SECRET`)
 - **Authority:** server owns lobby and game state; clients send intents only
 
 ## Monorepo dependencies
@@ -41,4 +41,4 @@ pnpm --filter @rune-race/game-engine test
 
 ## LAN / other devices
 
-Server listens on `0.0.0.0:3000`. For clients on another machine, point the web app at the host IP (see [Client integration](./client-integration.md)).
+The server listens on `0.0.0.0:3000` (`HOST` / `PORT` to change) and prints its LAN addresses at startup. Other devices just open `http://<host-ip>:3000`, since the page and the API share one origin.

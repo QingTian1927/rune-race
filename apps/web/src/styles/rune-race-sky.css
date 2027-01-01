@@ -588,6 +588,7 @@ body.sky-phase-dawn .clouds-layer { opacity: 0.85; filter: brightness(0.9) satur
 .panel.p-green::before  { background: linear-gradient(90deg,#3BAB5C,#52D475); }
 .panel.p-yellow::before { background: linear-gradient(90deg,#F5C518,#FFD740); }
 .panel.p-red::before    { background: linear-gradient(90deg,#E8463A,#F07068); }
+.panel.p-teal::before   { background: linear-gradient(90deg,#16978B,#3FDCCB); }
 
 .panel-head {
   display: flex;
@@ -615,6 +616,7 @@ body.sky-phase-dawn .clouds-layer { opacity: 0.85; filter: brightness(0.9) satur
 .icon-green  { background: linear-gradient(135deg,#4FD47A,#2E9452); }
 .icon-yellow { background: linear-gradient(135deg,#FFD740,#E8A800); }
 .icon-red    { background: linear-gradient(135deg,#FF6B60,#D93025); }
+.icon-teal   { background: linear-gradient(135deg,#3FDCCB,#16978B); }
 
 .panel-title {
   font-family: 'Be Vietnam Pro', sans-serif;
@@ -767,6 +769,16 @@ body.sky-phase-dawn .clouds-layer { opacity: 0.85; filter: brightness(0.9) satur
 }
 .btn-yellow:hover { background: linear-gradient(160deg,#FFE060,#F0B020); box-shadow:0 6px 20px rgba(232,160,0,0.45); transform:translateY(-2px); }
 .btn-yellow:active { border-bottom-width: 2px; }
+
+.btn-teal {
+  background: linear-gradient(160deg,#3FDCCB,#16978B);
+  border-bottom: 5px solid #0F6E65;
+  color: white;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+  box-shadow: 0 4px 16px rgba(22,151,139,0.35);
+}
+.btn-teal:hover { background: linear-gradient(160deg,#55E8D8,#1FAEA0); box-shadow: 0 6px 20px rgba(22,151,139,0.45); transform:translateY(-2px); }
+.btn-teal:active { border-bottom-width: 2px; }
 
 .btn-icon-emoji,
 .btn-icon {
@@ -1384,6 +1396,7 @@ body.sky-phase-dawn .clouds-layer { opacity: 0.85; filter: brightness(0.9) satur
 
 .home-menu {
   display: flex;
+  flex-direction: column;
   align-items: center;
   min-height: min(58vh, 560px);
 }
@@ -1527,23 +1540,45 @@ body.sky-phase-dawn .clouds-layer { opacity: 0.85; filter: brightness(0.9) satur
   background: linear-gradient(160deg,#FF6B60,#D93025);
 }
 
+/* Play-vs-computer orb sits in the middle of the diamond and carries its label inside. */
+.orb-solo {
+  top: 50%;
+  left: 50%;
+  --orb-transform: translate(-50%, -50%);
+  flex-direction: column;
+  gap: 4px;
+  background: linear-gradient(160deg,#3FDCCB,#16978B);
+}
+
+.orb-solo span {
+  position: relative;
+  z-index: 1;
+  font-family: 'Be Vietnam Pro', sans-serif;
+  font-size: clamp(9px, 1.1vw, 11px);
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+}
+
+/* The label is already visible, so no hover tooltip. */
+.orb-solo::after {
+  content: none;
+}
+
 .guide-link {
   position: relative;
   z-index: 2;
-  width: clamp(96px, 16vw, 126px);
-  min-height: clamp(96px, 16vw, 126px);
-  border-radius: 50%;
+  margin-top: 16px;
+  border-radius: 999px;
   display: inline-flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
   text-decoration: none;
   color: #FFFFFF;
   background: linear-gradient(160deg, #A96CFF, #6B2FE8);
-  border: 4px solid rgba(255,255,255,0.24);
-  box-shadow: 0 8px 0 rgba(87,32,181,0.42), 0 14px 24px rgba(0,0,0,0.18);
-  gap: 4px;
-  padding: 10px;
+  border: 3px solid rgba(255,255,255,0.24);
+  box-shadow: 0 6px 0 rgba(87,32,181,0.42), 0 10px 20px rgba(0,0,0,0.18);
+  gap: 8px;
+  padding: 10px 22px;
 }
 
 .guide-link:hover,
@@ -1553,15 +1588,14 @@ body.sky-phase-dawn .clouds-layer { opacity: 0.85; filter: brightness(0.9) satur
 }
 
 .guide-link i {
-  font-size: clamp(18px, 2.8vw, 24px);
+  font-size: 18px;
   line-height: 1;
 }
 
 .guide-link span {
   font-family: 'Be Vietnam Pro', sans-serif;
-  font-size: clamp(9px, 1.1vw, 11px);
+  font-size: 13px;
   font-weight: 800;
-  text-align: center;
   text-shadow: 0 1px 2px rgba(0,0,0,0.2);
 }
 
@@ -1635,14 +1669,15 @@ body.sky-phase-dawn .clouds-layer { opacity: 0.85; filter: brightness(0.9) satur
     width: clamp(92px, 20vw, 112px);
   }
 
-  .guide-link {
-    width: clamp(92px, 20vw, 112px);
-    min-height: clamp(92px, 20vw, 112px);
-  }
-
   .menu-orb::after {
     font-size: 11px;
   }
+
+  /* Push the four outer orbs towards the diamond's corners so they clear the middle one. */
+  .orb-join { top: 8%; }
+  .orb-create { right: 8%; }
+  .orb-match { bottom: 8%; }
+  .orb-public { left: 8%; }
 
   .game-header {
     padding-top: 54px;
@@ -1790,82 +1825,6 @@ a.nav-btn {
     justify-content: center;
     flex-wrap: wrap;
   }
-}
-
-/* In-app browser (Messenger, Zalo, …) — Google OAuth unavailable */
-.iab-play-banner {
-  width: 100%;
-  max-width: 520px;
-  margin: 0 auto 12px;
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 10px 14px;
-  border-radius: 14px;
-  border: 3px solid #7AB8F5;
-  background: linear-gradient(135deg, #EEF8FF, #DBEEFF);
-  box-shadow: 0 3px 0 #4A8ED0;
-  font-family: 'Be Vietnam Pro', sans-serif;
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.5;
-  color: #1A4A88;
-}
-
-.iab-play-banner-icon {
-  flex-shrink: 0;
-  margin-top: 1px;
-  font-size: 16px;
-  color: #2A6FC0;
-}
-
-.iab-play-banner-text {
-  margin: 0;
-}
-
-.iab-play-banner-text strong {
-  font-weight: 800;
-}
-
-.google-signin-iab-notice {
-  width: 100%;
-  padding: 12px 14px;
-  border-radius: 14px;
-  border: 3px dashed #C8B888;
-  background: linear-gradient(135deg, #FFFBF0, #FFF4D8);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6);
-  font-family: 'Be Vietnam Pro', sans-serif;
-  text-align: left;
-}
-
-.google-signin-iab-notice-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 6px;
-}
-
-.google-signin-iab-notice-icon {
-  font-size: 18px;
-  color: #9A5500;
-}
-
-.google-signin-iab-notice-title {
-  font-size: 13px;
-  font-weight: 800;
-  color: #7A5500;
-}
-
-.google-signin-iab-notice-body {
-  margin: 0 0 10px;
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.55;
-  color: #6A4A20;
-}
-
-.google-signin-iab-copy {
-  margin: 0;
 }
 
 .sky-alert-error {
@@ -4883,13 +4842,13 @@ a.game-btn {
   padding: 20px 16px;
   background: rgba(12, 28, 58, 0.55);
   backdrop-filter: blur(6px);
-  animation: account-nudge-fade-in 0.22s ease;
+  animation: overlay-fade-in 0.22s ease;
 }
 
 .lobby-kicked-dialog {
   width: min(400px, 100%);
   box-shadow: 0 24px 48px rgba(20, 50, 100, 0.35);
-  animation: account-nudge-rise 0.28s ease;
+  animation: dialog-rise 0.28s ease;
 }
 
 .lobby-kicked-dialog .panel-head {
@@ -4911,21 +4870,7 @@ a.game-btn {
   padding: 0 22px 22px;
 }
 
-/* Account nudge overlay (anon → register) */
-.account-nudge-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 1200;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px 16px;
-  background: rgba(12, 28, 58, 0.55);
-  backdrop-filter: blur(6px);
-  animation: account-nudge-fade-in 0.22s ease;
-}
-
-@keyframes account-nudge-fade-in {
+@keyframes overlay-fade-in {
   from {
     opacity: 0;
   }
@@ -4934,21 +4879,7 @@ a.game-btn {
   }
 }
 
-.account-nudge-dialog {
-  position: relative;
-  width: min(440px, 100%);
-  max-height: min(92vh, 720px);
-  overflow-y: auto;
-  box-shadow: 0 24px 48px rgba(20, 50, 100, 0.35);
-  animation: account-nudge-rise 0.28s ease;
-}
-
-.account-nudge-dialog .panel-head {
-  padding: 20px 22px 18px;
-  gap: 14px;
-}
-
-@keyframes account-nudge-rise {
+@keyframes dialog-rise {
   from {
     opacity: 0;
     transform: translateY(12px) scale(0.98);
@@ -4957,106 +4888,6 @@ a.game-btn {
     opacity: 1;
     transform: translateY(0) scale(1);
   }
-}
-
-.account-nudge-close {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  z-index: 2;
-  width: 32px;
-  height: 32px;
-  border: none;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.65);
-  color: #3b5ba0;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.account-nudge-title {
-  margin: 0;
-  font-size: 1.15rem;
-}
-
-.account-nudge-lead {
-  margin-top: 8px;
-  line-height: 1.55;
-}
-
-.account-nudge-alert {
-  margin: 0 22px 12px;
-}
-
-.account-nudge-body {
-  padding: 20px 22px 22px;
-  gap: 16px;
-}
-
-.account-nudge-body.sky-form-stack {
-  gap: 16px;
-}
-
-.account-nudge-dialog .field-block + .field-block {
-  margin-top: 0;
-}
-
-.account-nudge-cta-primary {
-  text-decoration: none;
-  text-align: center;
-  font-size: 12px;
-  letter-spacing: 0.02em;
-  margin-bottom: 2px;
-  box-shadow: 0 6px 0 #2a7a3a, 0 10px 20px rgba(40, 120, 60, 0.25);
-}
-
-.account-nudge-cta-primary:hover {
-  filter: brightness(1.03);
-}
-
-.account-nudge-divider {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: #6a7fa8;
-  font-size: 12px;
-  font-weight: 700;
-  margin: 6px 0 8px;
-}
-
-.account-nudge-divider::before,
-.account-nudge-divider::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: rgba(90, 120, 170, 0.35);
-}
-
-.account-nudge-footer {
-  padding: 8px 22px 24px;
-  text-align: center;
-  border-top: 2px dashed rgba(255, 200, 60, 0.25);
-  margin-top: 4px;
-}
-
-.account-nudge-dismiss {
-  border: none;
-  background: none;
-  color: #7a8fb5;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.5;
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  padding: 10px 12px;
-  max-width: 28em;
-}
-
-.account-nudge-dismiss:hover {
-  color: #5a7098;
 }
 
 /* Portrait / narrow — compact in-game HUD (must follow base HUD rules) */

@@ -11,7 +11,7 @@ Canonical types: `packages/shared/src/protocol/events.ts` and `packages/shared/s
 | CORS | from `CLIENT_ORIGIN` or permissive in dev |
 | Validation | `validateCommand(eventName, payload)` before handler logic |
 
-If the client has a Supabase session, it sends `auth: { token }` in the socket handshake. The server verifies that token and binds the socket to that user id.
+If the client has a session, it sends `auth: { token }` in the socket handshake. The server verifies the token (signature, expiry, account still exists) and binds the socket to that account id. An invalid token fails the handshake with `connect_error` message `AUTH_INVALID` (`AUTH_FAILED` if the check itself errored). A socket without a token cannot use the player id of an existing account.
 
 ## Lifecycle overview
 
@@ -75,7 +75,7 @@ Players navigating lobby → game **stay** in the lobby record and socket room; 
 }
 ```
 
-When the handshake contains a valid Supabase access token, the server checks that `playerId` matches the authenticated user id.
+When the handshake contains a valid token, the server uses the authenticated account id and ignores a different `playerId`. Without a token, `playerId` must not belong to an existing account (`lobby:error`: "Sign in required to use this player id").
 
 ### Chat
 
@@ -102,7 +102,7 @@ When the handshake contains a valid Supabase access token, the server checks tha
 | `game:sync_request` | `{ playerId }` | Full state resync |
 | `game:ping` | `{ playerId }` | Validated; no-op |
 
-For authenticated users, `playerId` must match the Supabase user id attached to the socket.
+For authenticated sockets the server acts as the account attached to the socket, whatever `playerId` is sent.
 
 ---
 

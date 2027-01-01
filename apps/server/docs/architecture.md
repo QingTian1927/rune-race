@@ -4,31 +4,41 @@
 
 ```
 apps/server/src/
-├── index.ts              # Fastify + Socket.IO bootstrap
+├── index.ts              # Fastify + Socket.IO bootstrap, serves the web app
+├── load-env.ts           # Load the repo-root `.env` (only in a source checkout)
 ├── http/
-│   ├── auth.ts           # Link anon profile into signed-in account
+│   ├── auth.ts           # guest / register / login / me / password / link-anon, rate limits
 │   ├── matchmaking.ts    # Matchmaking queue + routes
 │   ├── profile.ts        # Public profile fetch + owner update
 │   ├── shop.ts           # House cosmetics catalog, purchase, equip
 │   ├── player.ts         # Display name patch
 │   ├── rooms.ts          # GET/POST /api/rooms
-│   ├── feature-flags.ts  # Public feature flags
-│   ├── admin-analytics.ts
-│   └── admin-settings.ts
+│   ├── health.ts         # /health, /ready
+│   └── web-app.ts        # Static web app + SPA fallback (same origin)
 ├── socket/
 │   ├── handlers.ts           # lobby:*, game:*, chat:* handlers
 │   └── player-socket-registry.ts  # playerId → sockets (kick / removal notify)
+├── storage/              # Persistence boundary
+│   ├── types.ts          # `Storage` interface (synchronous; multi-step ops are transactions)
+│   ├── schema.ts         # Versioned migrations (PRAGMA user_version)
+│   ├── sqlite-storage.ts # node:sqlite implementation
+│   └── index.ts          # getStorage(), DATA_DIR resolution
+├── stats/play-stats-service.ts  # Game results, coins and play time → storage
 ├── chat/chat-store.ts    # In-memory lobby chat
 ├── lobby/lobby-store.ts  # Lobby lifecycle, ready/countdown, host actions
 ├── game/game-store.ts    # Game sessions; delegates to game-engine (+ rune commands)
-├── analytics/            # Supabase-backed play stats
+├── health/               # Readiness probes
+├── cli/reset-password.ts # `pnpm reset-password <username>`
 └── lib/
-    ├── auth.ts           # Bearer token parsing + Supabase user lookup
+    ├── auth.ts           # Token → account, claimed-player-id rule
+    ├── auth-token.ts     # HMAC-signed tokens (guest: no expiry, registered: 30 days)
+    ├── auth-secret.ts    # AUTH_SECRET or DATA_DIR/auth-secret (never regenerated if unreadable)
+    ├── credentials.ts    # scrypt password hashing
+    ├── rate-limit.ts     # In-memory fixed-window limiter
+    ├── network-addresses.ts  # LAN URLs printed at startup
     ├── join-code.ts      # 8-char case-sensitive codes
-    ├── password.ts       # Lobby password hashing
-    ├── supabase-server.ts # Admin client for auth/profile routes
-    ├── cors-origins.ts
-    └── load-env.ts       # Load repo-root `.env` when cwd is apps/server
+    ├── password.ts       # Lobby (room) password hashing
+    └── cors-origins.ts
 ```
 
 ## Data flow
@@ -40,7 +50,7 @@ sequenceDiagram
   participant L as LobbyStore
   participant G as GameStore
   participant E as game-engine
-  participant A as Supabase Auth/Profiles
+  participant A as HTTP API + SQLite
 
   C->>S: lobby:join / lobby:ready
   S->>L: joinLobby / setReady
@@ -92,7 +102,7 @@ On `game:join`, the socket also joins `game:{gameId}`. Clients typically remain 
 - **Active leave** (`lobby:leave`, kick): remove player immediately; forfeit in-game if `status === 'in_game'`; transfer host to next connected player (or first remaining); destroy lobby when empty (`lobby:closed`).
 - **Accidental disconnect** (socket drop): forfeit active game immediately so others can continue; mark `connected: false`; cancel countdown; transfer host if needed; after **30s** grace (`LOBBY_DISCONNECT_GRACE_MS`) remove player from lobby (`lobby:removed` to that client). Reconnect within grace via `lobby:join` clears the timer.
 - **`playerCount`** in snapshots and `GET /api/rooms` counts all seated players (including offline grace), aligned with join capacity.
-- **Auth-aware joins:** if a Supabase access token is present, room creation and matchmaking prefer the authenticated Supabase user id over the client-generated guest id.
+- **Auth-aware joins:** if a valid account token is present, room creation and matchmaking use the authenticated account id and ignore any client-claimed id; without a token a client may not claim an account's id.
 
 ## ChatStore
 
@@ -115,11 +125,14 @@ When a human joins a full bot-filled public room, one bot is evicted to make spa
 
 Matched players receive `lobbyId` + `joinCode` via HTTP status polling; they must still `lobby:join` over Socket.IO when opening the lobby page.
 
+## Persistence
+
+All durable data is behind the `Storage` interface and lives in one SQLite file. Tables: `users` (identity: username, scrypt hash, guest flag, names), `profiles` (stats, coins, equipped house; `id` references `users`), `player_cosmetics`, `coin_spend_transactions`, and `game_results` (primary key `(player_id, game_id)` — what makes stats and coin rewards **idempotent** per game). Schema changes are appended to `MIGRATIONS` in `storage/schema.ts` and applied at startup (`PRAGMA user_version`); never edit a released migration.
+
+- A purchase deducts with `UPDATE ... WHERE coins >= price` and grants the item in the same transaction.
+- Player ids that never authenticated have no `users` row, so they never get a profile, stats or coins.
+- Methods are synchronous; run each multi-step operation inside one `BEGIN IMMEDIATE` transaction and never `await` inside it.
+
 ## Environment
 
-Copy `.env.example` to the **repo root**. `load-env.ts` loads it when the server process cwd is `apps/server` (e.g. `pnpm dev`). Required for profile routes:
-
-- `SUPABASE_URL`
-- `SUPABASE_SECRET_KEY` (service role / secret — not the browser publishable key)
-
-Optional: `PORT`, `CLIENT_ORIGIN` (CORS allowlist).
+Every setting has a default; see `.env.example` and [Self-hosting](../../../docs/self-hosting.md): `PORT`, `HOST`, `DATA_DIR`, `AUTH_SECRET`, `WEB_DIST`, `TRUST_PROXY`, `CLIENT_ORIGIN`. `load-env.ts` reads the repo-root `.env` only in a source checkout (never in Docker or the portable package).

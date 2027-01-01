@@ -1,18 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { PLAYER_COLORS, type PlayerColor } from '@rune-race/shared'
-import { AccountNudgeModal } from '../components/account/AccountNudgeModal'
 import { LobbyKickedOverlay } from '../components/lobby/LobbyKickedOverlay'
 import { SkyPageLayout } from '../components/sky/SkyPageLayout'
 import { PLAYER_GRADIENT } from '../components/sky/skyColors'
 import { RoomChatPanel } from '../components/chat/RoomChatPanel'
 import { useLobbySocket } from '../hooks/useLobbySocket'
-import { useAuth } from '../hooks/useAuth'
-import { useFeatureFlags } from '../hooks/useFeatureFlags'
 import { usePlayerIdentity } from '../hooks/usePlayerIdentity'
-import { markLobbyNudgeDismissed, wasLobbyNudgeDismissed } from '../lib/accountNudge'
 import { useRoomChat } from '../hooks/useRoomChat'
-import { isLikelySupabaseUserId } from '../lib/authUserId'
+import { isLikelyUserId } from '../lib/authUserId'
 import { fetchRoomById, leaveMatchmaking } from '../lib/api'
 import { ensureOnlineSession } from '../lib/ensureOnlineSession'
 import { getPlayerName, setPlayerName } from '../lib/playerSession'
@@ -70,22 +66,8 @@ export default function LobbyPage() {
     roomHasPassword !== null &&
     (!needsPassword || Boolean(resolvedPassword))
 
-  const { loading: authLoading, isRegistered } = useAuth()
-  const { accountNudgeEnabled, loading: flagsLoading } = useFeatureFlags()
   const { playerId, playerName, accessToken, canEditNameOnHome, identityReady } = usePlayerIdentity()
-  const [nudgeOpen, setNudgeOpen] = useState(false)
   const [kickedOverlayOpen, setKickedOverlayOpen] = useState(false)
-  const canShowNudge =
-    accountNudgeEnabled && !isRegistered && !authLoading && !flagsLoading
-
-  const closeLobbyNudge = useCallback(() => {
-    if (lobbyId) markLobbyNudgeDismissed(lobbyId)
-    setNudgeOpen(false)
-  }, [lobbyId])
-
-  useEffect(() => {
-    if (isRegistered) setNudgeOpen(false)
-  }, [isRegistered])
 
   const handleLobbyRemoved = useCallback(
     (reason: 'closed' | 'kicked' | 'disconnect_timeout') => {
@@ -143,13 +125,6 @@ export default function LobbyPage() {
   useEffect(() => {
     void ensureOnlineSession(playerName).catch(() => {})
   }, [playerName])
-
-  useEffect(() => {
-    if (!lobbyId || !canShowNudge || wasLobbyNudgeDismissed(lobbyId)) return
-    if (!identityReady || !snapshot) return
-    const timer = window.setTimeout(() => setNudgeOpen(true), 400)
-    return () => window.clearTimeout(timer)
-  }, [lobbyId, identityReady, snapshot, canShowNudge])
 
   useEffect(() => {
     if (!lobbyId) return
@@ -248,7 +223,6 @@ export default function LobbyPage() {
       onPlayerNameBlur={() => void saveAnonDisplayName()}
       topNavExtra={homeNavButton}
     >
-      <AccountNudgeModal open={nudgeOpen} onClose={closeLobbyNudge} />
       <LobbyKickedOverlay open={kickedOverlayOpen} onDismiss={dismissKickedOverlay} />
       {snapshot ? (
         <RoomChatPanel
@@ -389,7 +363,7 @@ export default function LobbyPage() {
                             aria-hidden="true"
                           />
                         </div>
-                        {isLikelySupabaseUserId(player.id) ? (
+                        {isLikelyUserId(player.id) ? (
                           <Link to={`/profile/${player.id}`} className="slot-name">
                             {player.name}
                           </Link>

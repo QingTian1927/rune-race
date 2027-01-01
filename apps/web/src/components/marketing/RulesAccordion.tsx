@@ -73,7 +73,7 @@ const SECTIONS: AccordionSection[] = [
       'Lượt không đặt marker giữ nguyên streak. Chỉ cần đặt một marker giả danh, streak trở về 0.',
       'Sau 5 lượt trung thực liên tiếp, phần thưởng đến hạn nhận trong pha bốc và đặt thẻ của lượt bình thường tiếp theo.',
       'Người nhận chọn một trong năm thẻ hỗ trợ: Xuất chuồng, Khiên, Tiến 2, Tiến 3 hoặc Tiến 4.',
-      'Nếu hết thời gian chưa chọn, server tự chọn ngẫu nhiên một thẻ hỗ trợ.',
+      'Nếu hết thời gian chưa chọn, game tự chọn ngẫu nhiên một thẻ hỗ trợ.',
       'Phần thưởng được thêm vào khay kể cả khi đã đủ 5 thẻ, không tính vào quota 25 thẻ và có thể dùng ngay trong lượt nhận.',
       'Đối thủ được thông báo rằng người chơi đã nhận thẻ hỗ trợ, nhưng không biết họ đã chọn thẻ nào.',
     ],

@@ -1,6 +1,7 @@
 import { DEFAULT_HOUSE_ID, isHouseSkinId, isBotPlayerId, type HouseSkinId } from '@rune-race/shared'
 import { useEffect, useMemo, useState } from 'react'
 import { fetchPlayerCosmetics } from '../lib/api'
+import { SOLO_ONLY } from '../lib/soloMode'
 
 /**
  * Loads equipped house skins for players in a game.
@@ -30,7 +31,7 @@ export function usePlayerHouseSkins(
 
   useEffect(() => {
     const ids = idsKey ? idsKey.split('|').filter((id) => !isBotPlayerId(id)) : []
-    if (!ids.length) {
+    if (SOLO_ONLY || !ids.length) {
       setFetchedSkins({})
       return
     }

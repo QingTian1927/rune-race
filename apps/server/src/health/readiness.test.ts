@@ -40,12 +40,12 @@ describe('aggregateOverallStatus', () => {
     expect(aggregateOverallStatus(checks)).toBe('degraded')
   })
 
-  it('returns degraded when database fails but core play path is up', () => {
+  it('returns down when the database fails (accounts and coins depend on it)', () => {
     const checks: Record<string, ReadinessCheckResult> = {
       api: { status: 'ok', critical: true },
       socket: { status: 'ok', critical: true },
-      database: { status: 'fail', critical: false, message: 'database timed out after 5000ms' },
+      database: { status: 'fail', critical: true, message: 'unable to open database file' },
     }
-    expect(aggregateOverallStatus(checks)).toBe('degraded')
+    expect(aggregateOverallStatus(checks)).toBe('down')
   })
 })

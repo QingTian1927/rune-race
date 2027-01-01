@@ -1,125 +1,106 @@
 # Privacy Policy
 
-**Last updated:** June 2026  
-**Data controller:** JJ & Co. (Rune Race Team)  
-**Website:** [https://rune-race.onrender.com](https://rune-race.onrender.com)
+**Last updated:** November 2026  
+**Applies to:** the Rune Race server you are connected to  
+**Data controller:** the person or organisation running that server (the "operator"). The software was written by JJ & Co. (Rune Race Team).
 
 ## 1. Introduction
 
-Welcome to **Rune Race**. JJ & Co. (Rune Race Team) respects your privacy and is committed to protecting personal information when you use our online game.
+**Rune Race** is software that anyone can run on their own computer or server. This policy explains what information the game processes when you visit a Rune Race server or play on it, and who holds it.
 
-This policy explains how we collect, use, store, and share information when you visit our website or play the game.
+The operator of the server decides who can reach it and is responsible for the data stored on it. JJ & Co. (Rune Race Team) does not receive or have access to data stored on servers it does not run.
 
-## 2. Information we collect
+## 2. Information the server stores
 
-Depending on how you use Rune Race, we may process the following:
+Depending on how you use Rune Race, the server may process the following:
 
-### 2.1. Email and password accounts
+### 2.1. Accounts (username and password)
 
-- Email address
-- Full name and display name you provide
-- Phone number (optional, if you enter it)
-- Password stored in hashed form through our authentication provider — we do not store plain-text passwords
+- Username (used only to sign in; it is not shown to other players)
+- Display name you choose
+- Full name and phone number (both optional, only if you enter them)
+- Password, stored only as a salted one-way hash (scrypt) — plain-text passwords are never stored. There is no email address and no password recovery by email; the operator can set a new password for you.
 
-### 2.2. Google Sign-In
+### 2.2. Guest play
 
-When you choose **Continue with Google**, we may receive from Google:
+You may play without registering. The server then creates a guest account (a random identifier and the display name you type) so that rooms and multiplayer work, and so that your coins and items are kept. A guest account has no password; it is tied to the browser that created it.
 
-- Google account identifier
-- Display name
-- Email address
-- Profile picture (if available)
-
-Your use of Google Sign-In is also governed by [Google's Privacy Policy](https://policies.google.com/privacy).
-
-### 2.3. Anonymous (guest) play
-
-You may play without creating a full account. In that case, the system may create an anonymous session to run rooms and multiplayer connections, including a session identifier and temporary display name.
-
-### 2.4. Gameplay and profile data
+### 2.3. Gameplay and profile data
 
 - In-game display name
-- Avatar or emoji you choose (if applicable)
-- Play statistics (e.g. games played, wins/losses, play time) for registered accounts
+- Avatar or emoji you choose (registered accounts)
+- Play statistics (e.g. games played, wins/losses, play time), coins and items you own
 - Multiplayer session data needed to synchronize matches
 
-### 2.5. Technical data
+### 2.4. Technical data
 
-- IP address, browser/device type, and basic error logs for operation, security, and troubleshooting
+- IP address, browser/device type, and basic error logs for operation, security (for example limiting repeated sign-in attempts), and troubleshooting
 
-We do **not** intentionally collect sensitive personal data (e.g. health or financial information).
+The server does **not** intentionally collect sensitive personal data (e.g. health or financial information).
 
-## 3. How we use information
+## 3. How the information is used
 
-We use information to:
+It is used to:
 
 - Authenticate and manage accounts
 - Operate rooms, matchmaking, and multiplayer synchronization
 - Display player identity in lobbies and matches
-- Store profiles and statistics (for registered accounts)
-- Prevent fraud, abuse, and duplicate accounts
-- Improve stability, performance, and user experience
-- Respond to support requests
+- Store profiles, coins, items and statistics
+- Prevent abuse, such as repeated sign-in attempts
+- Keep the game stable and working
 
-We do **not sell or rent** your personal information.
+Rune Race does **not** sell or rent personal information and contains no advertising or analytics services.
 
 ## 4. In-game chat
 
 Rune Race includes real-time chat in rooms/lobbies.
 
 - Messages are delivered between players during the active session
-- Messages are **not permanently stored** on our servers
+- Messages are **not permanently stored** by the server
 - When a room/lobby ends or is destroyed, related chat content is deleted and **cannot be recovered**
 
 ## 5. Data sharing
 
-We do not sell personal data to third parties.
-
-Information may be shared only when:
+Rune Race itself sends your information to no one. The operator may share information only when:
 
 - Required by lawful request from competent authorities
-- Necessary to protect the rights, safety, and integrity of Rune Race and users
-- With service providers that help us operate the game (see Section 9), within the scope of processing on our behalf
+- Necessary to protect the rights, safety, and integrity of the service and its users
 
 ## 6. Retention and deletion
 
-- Account information is kept while your account exists or as required by law
+- Account information is kept while the account exists, unless the operator deletes it
 - Chat messages are not permanently stored (see Section 4)
-- Multiplayer session data may be processed temporarily for synchronization, then discarded when no longer needed
+- Multiplayer session data is held in memory while a match runs and discarded afterwards
 
-You may contact us for assistance regarding your account or personal data.
+Ask the server's operator for help regarding your account or personal data. Guest accounts can be abandoned at any time.
 
 ## 7. Security
 
-We apply reasonable measures to protect user information. However, no internet transmission system can guarantee 100% absolute security.
+Passwords are hashed and sign-in tokens are signed by the server. Connections made over plain http:// are **not encrypted**, so anyone on the same network may be able to read them; operators who make a server reachable from the Internet should put it behind HTTPS. No system can guarantee 100% absolute security.
 
 ## 8. Children's privacy
 
-Rune Race is intended for a general audience. We do not knowingly collect personal information from children below the age requiring parental consent under applicable law without appropriate permission.
+Rune Race is intended for a general audience. The server does not knowingly collect personal information from children below the age requiring parental consent under applicable law without appropriate permission.
 
-If you are a parent or guardian and believe a child has provided information to us, please contact us so we can assist.
+If you are a parent or guardian and believe a child has provided information, please contact the operator of the server.
 
 ## 9. Third-party services
 
-Rune Race uses the following services to operate:
+Rune Race does not use third-party services to store or process your account or gameplay data.
 
-| Service | Purpose |
-|---------|---------|
-| **Google Sign-In** | Sign in with a Google account |
-| **Supabase** | User authentication, profile storage, and account data |
-| **Render** | Hosting the website and game servers |
-
-These providers process data under their own policies. We only share data necessary to deliver the service.
+The web page also does not contact third parties when it loads: its fonts, icons, images and 3D models are all served by the server itself, so no outside provider receives your IP address from the game page. (Links you choose to click, such as the team's social media page, lead to other sites with their own policies.)
 
 ## 10. Changes to this policy
 
-We may update this Privacy Policy from time to time. The latest version is always published at:
+The operator may update this Privacy Policy from time to time. The version in use is the one shown at the "/privacy/en" page of the server you are using.
 
-**[https://rune-race.onrender.com/privacy/en](https://rune-race.onrender.com/privacy/en)**
-
-Continued use of Rune Race after updates constitutes acceptance of the revised policy (to the extent permitted by law).
+Continued use of the server after updates constitutes acceptance of the revised policy (to the extent permitted by law).
 
 ## 11. Contact
+
+For questions about data on a particular server, contact that server's operator.
+
+For questions about the software:
 
 **JJ & Co. (Rune Race Team)**
 

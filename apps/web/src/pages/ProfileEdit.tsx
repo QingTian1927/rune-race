@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { fetchProfile, updateDisplayName, updateProfile } from '../lib/api'
+import { changePassword, refreshSession } from '../lib/authClient'
 import { getDisplayName, isAnonUser } from '../lib/authUser'
-import { supabase } from '../lib/supabase'
+import { mapAuthError, PASSWORD_MIN_LENGTH } from '../lib/mapAuthError'
 import { PROFILE_EMOJIS } from '../lib/profileEmojis'
 import { useAuth } from '../hooks/useAuth'
 import { usePlayerProfile } from '../hooks/usePlayerProfile'
@@ -18,12 +19,14 @@ const MAX_BIO_LENGTH = 200
 
 export default function ProfileEditPage() {
   const navigate = useNavigate()
-  const { accessToken, user, loading: authLoading, updateEmail } = useAuth()
+  const { accessToken, user, loading: authLoading } = useAuth()
   const { refetch: refetchProfile } = usePlayerProfile()
   const { name, setName, onNameBlur } = useSkyPageName()
   const [displayName, setDisplayName] = useState('')
-  const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
+  const [currentPassword, setCurrentPassword] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [passwordSaving, setPasswordSaving] = useState(false)
   const [bio, setBio] = useState('')
   const [avatarEmoji, setAvatarEmoji] = useState('')
   const [loading, setLoading] = useState(true)
@@ -43,7 +46,6 @@ export default function ProfileEditPage() {
     fetchProfile(accessToken)
       .then((profile) => {
         setDisplayName(profile.display_name ?? getDisplayName(user))
-        setEmail(user?.email ?? '')
         setPhone(profile.phone ?? '')
         setBio(profile.bio ?? '')
         setAvatarEmoji(profile.avatar_emoji ?? PROFILE_EMOJIS[0])
@@ -62,17 +64,10 @@ export default function ProfileEditPage() {
         const trimmed = displayName.trim()
         if (!trimmed) throw new Error('Tên hiển thị không được để trống')
         await updateDisplayName(accessToken, trimmed)
-        await supabase.auth.refreshSession()
+        await refreshSession()
         await refetchProfile()
         navigate(`/profile/${user?.id ?? ''}`)
         return
-      }
-
-      const trimmedEmail = email.trim()
-      if (trimmedEmail && user?.email && trimmedEmail !== user.email) {
-        const emailResult = await updateEmail(trimmedEmail)
-        if (emailResult.error) throw emailResult.error
-        setInfo('Email mới cần xác nhận — kiểm tra hộp thư của bạn.')
       }
 
       await updateProfile(accessToken, {
@@ -81,13 +76,29 @@ export default function ProfileEditPage() {
         avatarEmoji,
         phone: phone.trim(),
       })
-      await supabase.auth.refreshSession()
+      await refreshSession()
       await refetchProfile()
       navigate(`/profile/${user?.id ?? ''}`)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save profile')
     } finally {
       setSaving(false)
+    }
+  }
+
+  const handleChangePassword = async () => {
+    setPasswordSaving(true)
+    setError(null)
+    setInfo(null)
+    try {
+      await changePassword(currentPassword, newPassword)
+      setCurrentPassword('')
+      setNewPassword('')
+      setInfo('Đã đổi mật khẩu.')
+    } catch (err) {
+      setError(mapAuthError(err, 'password'))
+    } finally {
+      setPasswordSaving(false)
     }
   }
 
@@ -225,20 +236,19 @@ export default function ProfileEditPage() {
                     </div>
 
                     <div className="field-block">
-                      <div className="field-label">Email</div>
+                      <div className="field-label">Tên đăng nhập</div>
                       <div className="input-wrap">
                         <span className="input-icon">
-                          <i className="bi bi-envelope-fill" aria-hidden="true" />
+                          <i className="bi bi-at" aria-hidden="true" />
                         </span>
                         <input
-                          id="profile-email"
-                          type="email"
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
+                          id="profile-username"
+                          value={user?.username ?? ''}
                           className="game-input"
+                          readOnly
                         />
                       </div>
-                      <p className="profile-field-hint">Đổi email cần xác nhận qua hộp thư mới.</p>
+                      <p className="profile-field-hint">Chỉ bạn thấy; không thể đổi.</p>
                     </div>
 
                     <div className="field-block">
@@ -306,6 +316,69 @@ export default function ProfileEditPage() {
                       <span>HỦY</span>
                     </Link>
                   </div>
+                </div>
+
+                <div className="panel p-blue">
+                  <div className="panel-head">
+                    <div className="panel-icon icon-blue">
+                      <i className="bi bi-key-fill" aria-hidden="true" />
+                    </div>
+                    <div>
+                      <div className="panel-title">Đổi mật khẩu</div>
+                      <div className="panel-subtitle">Nhập mật khẩu hiện tại để xác nhận</div>
+                    </div>
+                  </div>
+                  <form
+                    className="panel-body sky-form-stack"
+                    onSubmit={(e) => {
+                      e.preventDefault()
+                      if (!passwordSaving && currentPassword && newPassword) void handleChangePassword()
+                    }}
+                  >
+                    <div className="field-block">
+                      <div className="field-label">Mật khẩu hiện tại</div>
+                      <div className="input-wrap">
+                        <span className="input-icon">
+                          <i className="bi bi-lock-fill" aria-hidden="true" />
+                        </span>
+                        <input
+                          id="profile-current-password"
+                          type="password"
+                          value={currentPassword}
+                          onChange={(e) => setCurrentPassword(e.target.value)}
+                          className="game-input"
+                          autoComplete="current-password"
+                        />
+                      </div>
+                    </div>
+                    <div className="field-block">
+                      <div className="field-label">Mật khẩu mới</div>
+                      <div className="input-wrap">
+                        <span className="input-icon">
+                          <i className="bi bi-key-fill" aria-hidden="true" />
+                        </span>
+                        <input
+                          id="profile-new-password"
+                          type="password"
+                          value={newPassword}
+                          onChange={(e) => setNewPassword(e.target.value)}
+                          className="game-input"
+                          autoComplete="new-password"
+                          placeholder={`Từ ${PASSWORD_MIN_LENGTH} ký tự`}
+                        />
+                      </div>
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={passwordSaving || !currentPassword || newPassword.length < PASSWORD_MIN_LENGTH}
+                      className="game-btn btn-blue"
+                    >
+                      <span className="btn-icon">
+                        <i className="bi bi-shield-check" aria-hidden="true" />
+                      </span>
+                      <span>{passwordSaving ? 'ĐANG ĐỔI...' : 'ĐỔI MẬT KHẨU'}</span>
+                    </button>
+                  </form>
                 </div>
               </>
             )}

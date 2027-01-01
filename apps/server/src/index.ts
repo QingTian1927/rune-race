@@ -14,22 +14,26 @@ import { MatchmakingQueue, registerMatchmakingRoutes } from './http/matchmaking'
 import { registerProfileRoutes } from './http/profile'
 import { registerShopRoutes } from './http/shop'
 import { registerPlayerRoutes } from './http/player'
-import { registerAuthRoutes } from './http/auth'
-import { getSupabaseAdminClient } from './lib/supabase-server'
-import { AnalyticsService } from './analytics/service'
-import { registerAdminAnalyticsRoutes } from './http/admin-analytics'
-import { registerFeatureFlagRoutes } from './http/feature-flags'
-import { registerAdminSettingsRoutes } from './http/admin-settings'
-import { registerSiteBannerRoutes } from './http/site-banner'
-import { registerAdminUsersReportRoutes } from './http/admin-users-report'
+import { registerAuthRoutes, registerRouteRateLimit } from './http/auth'
+import { closeStorage, getStorage, resolveDataDir } from './storage'
+import { hasWebBuild, registerWebApp, resolveWebDist } from './http/web-app'
+import { listLanUrls } from './lib/network-addresses'
+import { getAuthSecret } from './lib/auth-secret'
+import { PlayStatsService } from './stats/play-stats-service'
 import { registerHealthRoutes } from './http/health'
 import { resolveCorsOrigins } from './lib/cors-origins'
 
 const port = Number(process.env.PORT) || 3000
+/** Set by the Dockerfile. The listen port inside a container is not the one people type in a browser. */
+const IN_CONTAINER = process.env.RUNE_RACE_CONTAINER === '1'
+const PUBLISHED_PORT = IN_CONTAINER ? Number(process.env.PUBLISHED_PORT) || undefined : undefined
+/** `0.0.0.0` makes the server reachable from other devices; use `127.0.0.1` to keep it to this computer. */
+const host = process.env.HOST?.trim() || '0.0.0.0'
 const corsOrigins = resolveCorsOrigins()
 const serverStartedAtMs = Date.now()
 
-const fastify = Fastify({ logger: true })
+// Behind a reverse proxy, set TRUST_PROXY=true so rate limits see the real client IP instead of the proxy's.
+const fastify = Fastify({ logger: true, trustProxy: process.env.TRUST_PROXY === 'true' })
 const io = new SocketIOServer<ClientToServerEvents, ServerToClientEvents>(fastify.server, {
   cors: {
     origin: corsOrigins === true ? '*' : corsOrigins,
@@ -40,17 +44,16 @@ const io = new SocketIOServer<ClientToServerEvents, ServerToClientEvents>(fastif
 const lobbyStore = new LobbyStore()
 const gameStore = new GameStore()
 const chatStore = new ChatStore()
-const analyticsService = new AnalyticsService({
-  supabase: getSupabaseAdminClient(),
-  logger: { error: (msg, err) => fastify.log.error({ err }, msg) },
+const storage = getStorage()
+getAuthSecret() // fail fast (and create the secret file on first run) instead of on the first login
+const playStats = new PlayStatsService(storage, {
+  error: (msg, err) => fastify.log.error({ err }, msg),
 })
-analyticsService.start()
-void analyticsService.syncCounters(lobbyStore.getActiveLobbyCount(), gameStore.getActiveGameCount())
 
 const botManager = new BotManager(lobbyStore, gameStore, chatStore, io)
 const matchmaking = new MatchmakingQueue(lobbyStore, botManager)
 
-setupSocketHandlers(io, lobbyStore, gameStore, chatStore, analyticsService, matchmaking, botManager)
+setupSocketHandlers(io, lobbyStore, gameStore, chatStore, playStats, matchmaking, botManager)
 
 lobbyStore.startCleanupTimer()
 setInterval(() => {
@@ -63,26 +66,15 @@ registerMatchmakingRoutes(fastify, matchmaking)
 registerProfileRoutes(fastify)
 registerShopRoutes(fastify)
 registerPlayerRoutes(fastify)
-registerAuthRoutes(fastify)
-registerAdminAnalyticsRoutes(fastify, analyticsService)
-registerFeatureFlagRoutes(fastify)
-registerSiteBannerRoutes(fastify)
-registerAdminSettingsRoutes(fastify)
-registerAdminUsersReportRoutes(fastify)
 registerHealthRoutes(fastify, {
   io,
   lobbyStore,
   gameStore,
   matchmaking,
-  analyticsService,
+  pingDatabase: () => storage.ping(),
   corsRestricted: corsOrigins !== true,
   startedAtMs: serverStartedAtMs,
 })
-
-fastify.get('/', async () => ({
-  message: 'Rune Race Server',
-  status: 'running',
-}))
 
 /** @deprecated Use POST /api/rooms */
 fastify.post('/dev/create-room', async (request) => {
@@ -96,7 +88,6 @@ fastify.post('/dev/create-room', async (request) => {
 
 const shutdown = async (signal: string) => {
   fastify.log.info({ signal }, 'Shutting down')
-  analyticsService.stop()
   matchmaking.shutdown()
   botManager.shutdown()
   lobbyStore.stopCleanupTimer()
@@ -105,6 +96,7 @@ const shutdown = async (signal: string) => {
   } catch (err) {
     fastify.log.error(err)
   }
+  closeStorage()
   process.exit(0)
 }
 
@@ -122,11 +114,38 @@ const start = async () => {
     if (corsOrigins !== true) {
       fastify.log.info({ corsOrigins }, 'CORS allowed origins')
     }
-    await fastify.listen({ port, host: '0.0.0.0' })
-    console.log(`Server running on port ${port}`)
-    console.log('Socket.IO attached to same host')
-    console.log('API: GET/POST /api/rooms, POST /api/matchmaking/join')
-    console.log('Admin API: GET /api/admin/analytics/*, GET /api/admin/users/report')
+    await registerRouteRateLimit(fastify)
+    registerAuthRoutes(fastify)
+    const webDist = resolveWebDist()
+    const servesWeb = hasWebBuild(webDist)
+    if (servesWeb) {
+      await registerWebApp(fastify, webDist)
+    } else {
+      fastify.get('/', async () => ({ message: 'Rune Race Server', status: 'running' }))
+    }
+
+    await fastify.listen({ port, host })
+
+    console.log('')
+    console.log('Rune Race is running.')
+    if (servesWeb) {
+      console.log(`  This computer:  http://localhost:${PUBLISHED_PORT ?? port}`)
+      if (IN_CONTAINER) {
+        // Addresses seen from inside a container are the container's own network, not the host's.
+        console.log(`  Other devices:  http://<this machine's IP>:${PUBLISHED_PORT ?? port}`)
+      } else {
+        const lanUrls = listLanUrls(port)
+        for (const { url, virtual } of lanUrls) {
+          console.log(`  Other devices:  ${url}${virtual ? '   (virtual adapter - probably not reachable)' : ''}`)
+        }
+        if (lanUrls.length === 0) console.log('  Other devices:  (no network connection found)')
+      }
+    } else {
+      console.log(`  API + Socket.IO on port ${port}`)
+      console.log(`  No web build at ${webDist} - run "pnpm build:app", or use "pnpm dev" for the Vite dev server.`)
+    }
+    console.log(`  Data folder:    ${resolveDataDir()}`)
+    console.log('')
   } catch (err) {
     fastify.log.error(err)
     process.exit(1)

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { useMyProfilePath, usePlayerIdentity } from '../../hooks/usePlayerIdentity'
+import { SOLO_ONLY } from '../../lib/soloMode'
 import { AnonNameField } from './AnonNameField'
 
 type GameHeaderProps = {
@@ -20,7 +21,7 @@ export function GameHeader({ name, onNameChange, onNameBlur, topNavExtra }: Game
     <div className="game-header" style={{ position: 'relative', width: '100%', maxWidth: '980px' }}>
       <div className="top-nav">
         {topNavExtra}
-        {profilePath ? (
+        {!SOLO_ONLY && profilePath ? (
           <>
             <Link to="/shop" className="nav-btn">
               Cửa hàng
@@ -30,7 +31,7 @@ export function GameHeader({ name, onNameChange, onNameBlur, topNavExtra }: Game
             </Link>
           </>
         ) : null}
-        {isRegistered ? (
+        {SOLO_ONLY ? null : isRegistered ? (
           <button type="button" className="nav-btn" onClick={() => void signOut()}>
             Đăng xuất
           </button>
@@ -49,7 +50,9 @@ export function GameHeader({ name, onNameChange, onNameBlur, topNavExtra }: Game
       <div className="logo-wrap">
         <div className="logo-board">
           <div className="game-title">Rune Race</div>
-          <div className="game-tagline">Cá ngựa online · chơi ẩn danh</div>
+          <div className="game-tagline">
+            {SOLO_ONLY ? 'Cá ngựa có Rune · chơi với máy' : 'Cá ngựa online · chơi ẩn danh'}
+          </div>
         </div>
       </div>
 
@@ -69,7 +72,7 @@ export function GameHeader({ name, onNameChange, onNameBlur, topNavExtra }: Game
           ) : (
             <div className="player-dot" />
           )}
-          {isRegistered ? (
+          {!SOLO_ONLY && isRegistered ? (
             <>
               <span className="player-chip-name">{name.trim() || 'Player'}</span>
               <Link to="/profile/edit" className="player-chip-link">

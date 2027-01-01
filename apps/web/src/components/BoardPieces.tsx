@@ -38,7 +38,7 @@ import ImpactPuffPool, { type SpawnImpactPuff } from './board/ImpactPuffPool'
 import type { BoardImpactFeedback } from '../lib/boardImpact'
 import { useRuneMarkerVisibility } from '../contexts/RuneMarkerVisibilityContext'
 import { useRuneTriggerFlash } from '../contexts/RuneTriggerFlashContext'
-import { applyMaterialOpacity, getBoardGradientMap } from '../lib/sceneMaterials'
+import { applyMaterialOpacity } from '../lib/sceneMaterials'
 import type { GraphicsQuality } from '../lib/graphicsQuality'
 import { getGraphicsQualityFlags } from '../lib/graphicsQuality'
 import { getPawnModelPath, normalizePawnModel } from '../utils/pawnLoader'
@@ -264,13 +264,6 @@ function nearVector(a: THREE.Vector3, x: number, y: number, z: number) {
     Math.abs(a.y - y) < POSITION_EPSILON &&
     Math.abs(a.z - z) < POSITION_EPSILON
   )
-}
-
-const PLAYER_COLOR_HEX: Record<GameState['players'][number]['color'], string> = {
-  red: '#ef4444',
-  blue: '#3b82f6',
-  green: '#22c55e',
-  yellow: '#facc15',
 }
 
 const TRACK_DIRECTION_RANGES = [

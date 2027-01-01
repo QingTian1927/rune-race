@@ -5,11 +5,9 @@ import type { BotManager } from '../bot/bot-manager'
 import type { ChatStore } from '../chat/chat-store'
 import type { LobbyStore } from '../lobby/lobby-store'
 import type { GameStore } from '../game/game-store'
-import type { AnalyticsService } from '../analytics/service'
+import type { PlayStatsService } from '../stats/play-stats-service'
 import type { MatchmakingQueue } from '../http/matchmaking'
-import { isUuidLike } from '../analytics/event-writer'
-import { ensureProfileRow } from '../lib/ensure-profile'
-import { getSupabaseAdminClient, getUserFromAccessToken } from '../lib/supabase-server'
+import { authenticateAccessToken, resolveClaimedPlayerId } from '../lib/auth'
 import { PlayerSocketRegistry } from './player-socket-registry'
 
 type AuthSocketData = {
@@ -47,9 +45,10 @@ function broadcastSystemChat(
   io.to(`lobby:${lobbyId}`).emit('chat:message', message)
 }
 
+/** A verified socket always acts as its account; an anonymous one may not claim an account's id. */
 function resolvePlayerId(socket: AppSocket, claimedPlayerId: string): string {
   const { userId } = socket.data as AuthSocketData
-  return userId ?? claimedPlayerId
+  return resolveClaimedPlayerId(userId ? { id: userId } : null, claimedPlayerId) ?? claimedPlayerId
 }
 
 function emitHostRoomPassword(
@@ -148,19 +147,24 @@ export function setupSocketHandlers(
   lobbyStore: LobbyStore,
   gameStore: GameStore,
   chatStore: ChatStore,
-  analyticsService: AnalyticsService,
+  playStats: PlayStatsService,
   matchmakingQueue?: MatchmakingQueue,
   botManager?: BotManager,
 ): void {
   const socketRegistry = new PlayerSocketRegistry()
 
-  io.use(async (socket, next) => {
+  io.use((socket, next) => {
     const token = socket.handshake.auth?.token
     if (!token) return next()
-    const user = await getUserFromAccessToken(String(token))
-    if (!user) return next(new Error('AUTH_INVALID'))
-    ;(socket.data as AuthSocketData).userId = user.id
-    return next()
+    try {
+      const user = authenticateAccessToken(String(token))
+      if (!user) return next(new Error('AUTH_INVALID'))
+      ;(socket.data as AuthSocketData).userId = user.id
+      return next()
+    } catch (error) {
+      console.error('socket_auth_failed', error)
+      return next(new Error('AUTH_FAILED'))
+    }
   })
 
   lobbyStore.setListeners({
@@ -175,18 +179,7 @@ export function setupSocketHandlers(
     },
     onPlayerTimedOut: (lobbyId, player, { wasInGame }) => {
       notifyPlayerRemoved(socketRegistry, lobbyId, player.id, 'disconnect_timeout')
-      analyticsService.onLobbyLeft(player.id, lobbyId, 'disconnect_timeout')
-      if (socketRegistry.getSockets(player.id).length === 0) {
-        analyticsService.onPresenceDisconnected(player.id, lobbyId, 'disconnect_timeout')
-      }
-      if (wasInGame) {
-        analyticsService.onGameForfeit(
-          lobbyStore.getSnapshot(lobbyId)?.currentGameId ?? '',
-          lobbyId,
-          player.id,
-        )
-      }
-      void analyticsService.syncCounters(lobbyStore.getActiveLobbyCount(), gameStore.getActiveGameCount())
+      playStats.onLobbyLeft(player.id)
       if (!wasInGame) {
         broadcastSystemChat(io, chatStore, lobbyId, player, 'player_left')
       }
@@ -196,13 +189,6 @@ export function setupSocketHandlers(
       const lobbySnapshot = lobbyStore.getSnapshot(lobbyId)
       const runesEnabled = lobbySnapshot?.settings.runesEnabled ?? true
       const state = gameStore.createGame({ gameId, lobbyId, players, firstPlayerId, runesEnabled })
-      analyticsService.onGameStarted(
-        gameId,
-        lobbyId,
-        players.map((player) => player.id),
-      )
-      void analyticsService.syncCounters(lobbyStore.getActiveLobbyCount(), gameStore.getActiveGameCount())
-
       io.to(`lobby:${lobbyId}`).emit('lobby:game_started', {
         gameId,
         lobbyId,
@@ -240,8 +226,7 @@ export function setupSocketHandlers(
       broadcastGameSnapshot(io, gameId, state, state.events)
       lobbyStore.resetAfterGame(lobbyId)
       botManager?.onGameFinished(gameId, lobbyId, state)
-      analyticsService.onGameFinished(gameId, lobbyId, state)
-      void analyticsService.syncCounters(lobbyStore.getActiveLobbyCount(), gameStore.getActiveGameCount())
+      playStats.onGameFinished(gameId, state)
     },
   })
 
@@ -272,14 +257,7 @@ export function setupSocketHandlers(
         }
         trackLobby(snapshot.lobbyId, playerId)
 
-        if (isUuidLike(playerId)) {
-          const supabase = getSupabaseAdminClient()
-          if (supabase) void ensureProfileRow(supabase, playerId)
-        }
-
-        analyticsService.onPresenceConnected(playerId, snapshot.lobbyId)
-        analyticsService.onLobbyJoined(playerId, snapshot.lobbyId)
-        void analyticsService.syncCounters(lobbyStore.getActiveLobbyCount(), gameStore.getActiveGameCount())
+        playStats.onPresenceConnected(playerId)
         socket.emit('lobby:connected', { playerId, lobbyId: snapshot.lobbyId })
 
         const { userId } = socket.data as AuthSocketData
@@ -355,9 +333,6 @@ export function setupSocketHandlers(
         const playerId = resolvePlayerId(socket, cmd.playerId)
         const lobbyId = lobbyStore.getLobbyIdForPlayer(playerId)
         if (!lobbyId) return
-        const lobbySnapshot = lobbyStore.getSnapshot(lobbyId)
-        const forfeitGameId =
-          lobbySnapshot?.status === 'in_game' ? lobbySnapshot.currentGameId : undefined
         removePlayerImmediately(
           io,
           chatStore,
@@ -371,11 +346,7 @@ export function setupSocketHandlers(
             leavingSocket: socket,
           },
         )
-        analyticsService.onLobbyLeft(playerId, lobbyId, 'leave')
-        if (forfeitGameId) {
-          analyticsService.onGameForfeit(forfeitGameId, lobbyId, playerId)
-        }
-        void analyticsService.syncCounters(lobbyStore.getActiveLobbyCount(), gameStore.getActiveGameCount())
+        playStats.onLobbyLeft(playerId)
       } catch (error) {
         lobbyError(socket, error instanceof Error ? error.message : 'Failed', 'LEAVE_FAILED')
       }
@@ -394,9 +365,8 @@ export function setupSocketHandlers(
         if (isBotPlayerId(cmd.targetPlayerId)) {
           botManager?.onBotRemovedFromLobby(cmd.targetPlayerId)
         } else {
-          analyticsService.onLobbyLeft(cmd.targetPlayerId, lobbyId, 'kick')
+          playStats.onLobbyLeft(cmd.targetPlayerId)
         }
-        void analyticsService.syncCounters(lobbyStore.getActiveLobbyCount(), gameStore.getActiveGameCount())
         if (target) {
           broadcastSystemChat(io, chatStore, lobbyId, target, 'player_left')
         }
@@ -732,8 +702,6 @@ export function setupSocketHandlers(
 
       const snapshot = lobbyStore.getSnapshot(lobbyId)
       const player = snapshot?.players.find((p) => p.id === playerId)
-      const forfeitGameId =
-        snapshot?.status === 'in_game' ? snapshot.currentGameId : undefined
 
       if (player && snapshot?.status === 'in_game') {
         broadcastSystemChat(io, chatStore, lobbyId, player, 'player_left_game')
@@ -741,12 +709,6 @@ export function setupSocketHandlers(
 
       forfeitPlayerInActiveGame(lobbyStore, gameStore, playerId)
       lobbyStore.markDisconnected(lobbyId, playerId)
-
-      analyticsService.onPresenceDisconnected(playerId, lobbyId, 'disconnect')
-      if (forfeitGameId) {
-        analyticsService.onGameForfeit(forfeitGameId, lobbyId, playerId)
-      }
-      void analyticsService.syncCounters(lobbyStore.getActiveLobbyCount(), gameStore.getActiveGameCount())
 
       const updatedSnapshot = lobbyStore.getSnapshot(lobbyId)
       if (updatedSnapshot) {

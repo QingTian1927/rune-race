@@ -4,7 +4,7 @@
 
 1. `main.tsx` → `App` router.
 2. `App` registers `useUiSoundEffects()` — UI click/hover SFX on all routes (unlocks audio on first gesture).
-3. `AuthProvider` restores the Supabase session and guest id.
+3. `AuthProvider` restores the stored account session (`rune-race-session`) and revalidates it with `GET /api/auth/me` in the background.
 4. User opens **`/play`** (`PlayPage`) for rooms/matchmaking, or **`/shop`** for house cosmetics.
 5. `PlayPage` uses `usePlayerIdentity()` to derive the active player id and display name.
 6. User creates/joins room → `/lobby/:lobbyId` or matchmaking → lobby.
@@ -136,8 +136,9 @@ When turn advances to the local player via `turn_advanced`, banner timing waits 
 
 ## Auth / profile / shop flow
 
-1. `AuthLoginPage` can start a Supabase anonymous session with the guest button.
-2. `ProfileEditPage` auto-starts a guest session if the user opens it without an access token.
+1. A guest account is created lazily the first time the player goes online (create/join a room, matchmaking).
+2. `ProfileEditPage` needs a session; without one it shows a sign-in prompt.
 3. `ProfileViewPage` loads public profile data by id (coins, equipped house name).
-4. `AuthSignupPage` can merge the current anon profile into a new registered account.
-5. `ShopPage` requires a Supabase session (anonymous or registered) to purchase or equip; catalog preview is public.
+4. `AuthSignupPage` registers with the guest's token, which upgrades the guest to a registered account in place (same id, coins and items).
+5. `AuthLoginPage` signs in to an existing account and folds the device's guest into it.
+6. `ShopPage` requires a session (guest or registered) to purchase or equip; catalog preview is public.
