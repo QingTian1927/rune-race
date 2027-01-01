@@ -16,7 +16,7 @@ import { getDisplayName } from '../lib/authUser'
 import { useAuth } from '../hooks/useAuth'
 import { usePlayerIdentity } from '../hooks/usePlayerIdentity'
 import { ensureOnlineSession } from '../lib/ensureOnlineSession'
-import { buildLocalGamePath, LOCAL_MAX_BOTS, LOCAL_MIN_BOTS } from '../lib/localGamePath'
+import { SoloGamePanel } from '../components/sky/SoloGamePanel'
 import { getPlayerName, setPlayerName } from '../lib/playerSession'
 import { PublicRoomCard } from '../components/sky/PublicRoomCard'
 import { SkyPageLayout } from '../components/sky/SkyPageLayout'
@@ -79,8 +79,6 @@ export default function PlayPage() {
   const [queueSize, setQueueSize] = useState(0)
   const [waitedSeconds, setWaitedSeconds] = useState(0)
   const [matchSearch, setMatchSearch] = useState<MatchSearchSession | null>(null)
-  const [soloBotCount, setSoloBotCount] = useState(LOCAL_MAX_BOTS)
-  const [soloRunes, setSoloRunes] = useState(true)
   const idleRetriesRef = useRef(0)
 
   useEffect(() => {
@@ -233,12 +231,6 @@ export default function PlayPage() {
     setHomeView('form')
     setError(null)
     if (form === 'public') void refreshRooms()
-  }
-
-  /** Play against the computer: runs in this tab, so it needs no account and no server round trip. */
-  const handleStartSolo = () => {
-    saveLocalName()
-    navigate(buildLocalGamePath(soloBotCount, soloRunes))
   }
 
   const handleCreateRoom = async () => {
@@ -635,75 +627,7 @@ export default function PlayPage() {
                 )}
               </div>
 
-              <div
-                id="home-form-solo"
-                className={`panel p-teal home-form-panel${activeForm === 'solo' ? ' active' : ''}`}
-              >
-                <div className="panel-head">
-                  <div className="panel-icon icon-teal">
-                    <i className="bi bi-robot" aria-hidden="true" />
-                  </div>
-                  <div>
-                    <div className="panel-title">Chơi với máy</div>
-                    <div className="panel-subtitle">Chạy ngay trên trình duyệt — không cần mạng</div>
-                  </div>
-                </div>
-                <div className="panel-body">
-                  <div className="field-block">
-                    <label className="field-label" htmlFor="solo-bot-count">
-                      Số bot đối thủ
-                    </label>
-                    <select
-                      id="solo-bot-count"
-                      className="game-input"
-                      style={{ paddingLeft: '16px' }}
-                      value={soloBotCount}
-                      onChange={(e) => setSoloBotCount(Number(e.target.value))}
-                    >
-                      {Array.from(
-                        { length: LOCAL_MAX_BOTS - LOCAL_MIN_BOTS + 1 },
-                        (_, i) => LOCAL_MIN_BOTS + i,
-                      ).map((count) => (
-                        <option key={count} value={count}>
-                          {count} bot
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="field-block">
-                    <div className="field-label">Hệ thống Rune</div>
-                    <label
-                      className={['lobby-rune-toggle', soloRunes ? 'lobby-rune-toggle--on' : ''].join(' ')}
-                    >
-                      <input
-                        type="checkbox"
-                        className="lobby-rune-toggle-input"
-                        checked={soloRunes}
-                        onChange={(e) => setSoloRunes(e.target.checked)}
-                      />
-                      <span className="lobby-rune-toggle-field">
-                        <span className="lobby-rune-toggle-icon" aria-hidden="true">
-                          <i className="bi bi-stars" />
-                        </span>
-                        <span className="lobby-rune-toggle-label">Bật cho ván này</span>
-                        <span className="lobby-rune-toggle-track" aria-hidden="true">
-                          <span className="lobby-rune-toggle-thumb" />
-                        </span>
-                      </span>
-                    </label>
-                  </div>
-                  <p className="muted">
-                    Ván chơi với máy không tính xu và không được lưu lại. Tải lại trang sẽ bắt đầu
-                    ván mới.
-                  </p>
-                  <button type="button" className="game-btn btn-teal" onClick={handleStartSolo}>
-                    <span className="btn-icon">
-                      <i className="bi bi-play-fill" aria-hidden="true" />
-                    </span>
-                    <span>BẮT ĐẦU</span>
-                  </button>
-                </div>
-              </div>
+              <SoloGamePanel active={activeForm === 'solo'} onStart={saveLocalName} />
             </div>
           </div>
         </div>
