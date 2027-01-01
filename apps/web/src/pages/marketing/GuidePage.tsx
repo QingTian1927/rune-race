@@ -21,7 +21,7 @@ const NAV_ITEMS = GUIDE_NAV.filter(({ href }) => !SOLO_ONLY || href !== '#coins'
 export default function GuidePage() {
   return (
     <>
-      {SOLO_ONLY ? null : <PageMeta path="/guide" />}
+      <PageMeta path="/guide" />
       <main>
         <Reveal className="page-hero">
           <span className="eyebrow">

@@ -8,6 +8,7 @@ import {
   SITE_NAME,
   SITE_URL,
 } from '../../lib/siteConfig'
+import { SOLO_ONLY } from '../../lib/soloMode'
 
 type PageMetaProps = {
   path: string
@@ -42,7 +43,7 @@ export function PageMeta({ path, lang = 'vi' }: PageMetaProps) {
       <meta property="og:image:type" content={DEFAULT_OG_IMAGE_TYPE} />
       <meta property="og:image:width" content={String(DEFAULT_OG_IMAGE_WIDTH)} />
       <meta property="og:image:height" content={String(DEFAULT_OG_IMAGE_HEIGHT)} />
-      <meta property="og:image:alt" content={`${SITE_NAME} — Cá ngựa online có Rune`} />
+      <meta property="og:image:alt" content={`${SITE_NAME} — ${SOLO_ONLY ? 'Cá ngựa có Rune' : 'Cá ngựa online có Rune'}`} />
       <meta name="twitter:card" content="summary_large_image" />
       <meta name="twitter:title" content={fullTitle} />
       <meta name="twitter:description" content={seo.description} />

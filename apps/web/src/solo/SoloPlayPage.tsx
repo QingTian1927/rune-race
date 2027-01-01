@@ -5,8 +5,8 @@ import { SkyPageLayout } from '../components/sky/SkyPageLayout'
 import { SoloGamePanel } from '../components/sky/SoloGamePanel'
 import { getPlayerName, setPlayerName } from '../lib/playerSession'
 
-/** Front page of the solo-only build: type a name, pick the bots, play. */
-export default function SoloHomePage() {
+/** `/play` in the solo-only build: type a name, pick the bots, play. */
+export default function SoloPlayPage() {
   const [name, setName] = useState(getPlayerName)
   const saveName = () => setPlayerName(name)
 
@@ -15,9 +15,14 @@ export default function SoloHomePage() {
       playerName={name}
       onPlayerNameChange={setName}
       onPlayerNameBlur={saveName}
+      topNavExtra={
+        <Link to="/" className="nav-btn" onClick={saveName}>
+          Trang chủ
+        </Link>
+      }
     >
       <Helmet>
-        <title>Rune Race | Cá ngựa có Rune, chơi với máy</title>
+        <title>Chơi với máy | Rune Race</title>
       </Helmet>
       <div className="screen active home-screen" data-home-state="form">
         <div className="home-forms">

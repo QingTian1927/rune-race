@@ -5,6 +5,7 @@ import { PageMeta } from '../../components/marketing/PageMeta'
 import { PlayCta } from '../../components/marketing/PlayCta'
 import { HeroReadinessBadge } from '../../components/marketing/HeroReadinessBadge'
 import { Reveal } from '../../components/marketing/Reveal'
+import { SOLO_ONLY } from '../../lib/soloMode'
 
 export default function LandingPage() {
   return (
@@ -21,8 +22,9 @@ export default function LandingPage() {
                 Rune <span>Race</span>
               </h1>
               <p className="hero-lead">
-                Một ván Cá ngựa online sẽ không còn chỉ phụ thuộc vào xúc xắc. Rải Rune bí mật, giả danh đối thủ
-                và tạo ra những pha lật kèo khiến cả nhóm bạn phải bật cười.
+                {SOLO_ONLY ? 'Một ván Cá ngựa' : 'Một ván Cá ngựa online'} sẽ không còn chỉ phụ thuộc vào xúc xắc. Rải
+                Rune bí mật, giả danh đối thủ và tạo ra những pha lật kèo{' '}
+                {SOLO_ONLY ? 'bất ngờ.' : 'khiến cả nhóm bạn phải bật cười.'}
               </p>
               <div className="hero-actions">
                 <Link className="btn btn-primary" to="/play">
@@ -37,10 +39,11 @@ export default function LandingPage() {
                   <i className="bi bi-browser-chrome" aria-hidden="true" /> Chạy trên trình duyệt
                 </span>
                 <span>
-                  <i className="bi bi-people-fill" aria-hidden="true" /> Chơi cùng bạn bè
+                  <i className="bi bi-people-fill" aria-hidden="true" /> {SOLO_ONLY ? 'Chơi với 1–3 bot' : 'Chơi cùng bạn bè'}
                 </span>
                 <span>
-                  <i className="bi bi-lightning-charge-fill" aria-hidden="true" /> Vào phòng nhanh
+                  <i className="bi bi-lightning-charge-fill" aria-hidden="true" />{' '}
+                  {SOLO_ONLY ? 'Không cần tài khoản' : 'Vào phòng nhanh'}
                 </span>
               </div>
             </Reveal>
@@ -51,13 +54,21 @@ export default function LandingPage() {
                 width={1200}
                 height={400}
               />
-              <HeroReadinessBadge />
+              {SOLO_ONLY ? (
+                // No server to report on here.
+                <div className="hero-float hero-float--ready">
+                  <span className="pulse pulse--ready" aria-hidden />
+                  Bản lưu trữ · chơi với máy
+                </div>
+              ) : (
+                <HeroReadinessBadge />
+              )}
             </Reveal>
           </div>
           <Reveal className="stat-strip" aria-label="Tóm tắt gameplay">
             <div className="stat-card">
-              <strong>2–4</strong>
-              <span>người chơi mỗi phòng</span>
+              <strong>{SOLO_ONLY ? '1–3' : '2–4'}</strong>
+              <span>{SOLO_ONLY ? 'bot đối thủ mỗi ván' : 'người chơi mỗi phòng'}</span>
             </div>
             <div className="stat-card">
               <strong>11</strong>
@@ -115,10 +126,14 @@ export default function LandingPage() {
             </Reveal>
             <Reveal className="feature-card">
               <div className="feature-icon">
-                <i className="bi bi-link-45deg" aria-hidden="true" />
+                <i className={SOLO_ONLY ? 'bi bi-robot' : 'bi bi-link-45deg'} aria-hidden="true" />
               </div>
-              <h3>Mời bạn bằng link</h3>
-              <p>Mở trình duyệt, tạo phòng và chia sẻ link. Không cần cài đặt phức tạp trước khi bắt đầu.</p>
+              <h3>{SOLO_ONLY ? 'Chơi với máy' : 'Mời bạn bằng link'}</h3>
+              <p>
+                {SOLO_ONLY
+                  ? 'Chọn từ 1 đến 3 bot và chơi ngay trên trình duyệt, không cần cài đặt hay tài khoản.'
+                  : 'Mở trình duyệt, tạo phòng và chia sẻ link. Không cần cài đặt phức tạp trước khi bắt đầu.'}
+              </p>
             </Reveal>
           </div>
         </section>
@@ -168,8 +183,8 @@ export default function LandingPage() {
               </span>
               <h3>Quen thuộc từ lượt đầu tiên</h3>
               <p>
-                Tùy chế độ phòng, mỗi người điều khiển 4 quân (Classic) hoặc 2 quân (Rune). Tung xúc xắc, di chuyển trên
-                đường đi chung và đưa đủ quân về đích để chiến thắng.
+                {SOLO_ONLY ? 'Tùy bạn bật hay tắt Rune' : 'Tùy chế độ phòng'}, mỗi người điều khiển 4 quân (Classic) hoặc 2
+                quân (Rune). Tung xúc xắc, di chuyển trên đường đi chung và đưa đủ quân về đích để chiến thắng.
               </p>
               <div className="story-list">
                 <div className="story-item">
@@ -218,8 +233,12 @@ export default function LandingPage() {
         </section>
 
         <PlayCta
-          title="Sẵn sàng tạo một ván đầy drama?"
-          description="Vào Rune Race, tạo phòng và gửi link cho bạn bè. Một lượt xúc xắc có thể mở đầu cho cả chuỗi lật kèo."
+          title={SOLO_ONLY ? 'Sẵn sàng cho một ván đầy drama?' : 'Sẵn sàng tạo một ván đầy drama?'}
+          description={
+            SOLO_ONLY
+              ? 'Vào Rune Race, chọn số bot và bắt đầu. Một lượt xúc xắc có thể mở đầu cho cả chuỗi lật kèo.'
+              : 'Vào Rune Race, tạo phòng và gửi link cho bạn bè. Một lượt xúc xắc có thể mở đầu cho cả chuỗi lật kèo.'
+          }
         />
       </main>
     </>
