@@ -4,9 +4,11 @@
 
 **The classic horse race — with secret Runes, bluffs, and 3D chaos.**
 
-Race your horses home in a modern online take on Ludo / Parcheesi. Draw powerful Rune cards, plant invisible traps on the track, and spoof who placed them so nobody knows who to trust.
+Race your horses home in a modern take on Ludo / Parcheesi. Draw powerful Rune cards, plant invisible traps on the track, and spoof who placed them so nobody knows who to trust.
 
-**Run it yourself:** one command, no cloud account, no database to install — see [Self-hosting](#self-hosting).
+> **The online version has been shut down.** The only hosted version left is **[rune-race-solo.onrender.com](https://rune-race-solo.onrender.com)**, where you play against the computer in your browser: no account, no online rooms.
+
+**Want to play with friends?** Run your own server: one command, no cloud account, no database to install — see [Self-hosting](#self-hosting).
 
 ---
 
@@ -21,13 +23,13 @@ Race your horses home in a modern online take on Ludo / Parcheesi. Draw powerful
 - **Familiar race, sharper tactics** — roll, leave the stable, kick rivals home… then layer Runes on top.
 - **Secret markers** — place support boosts or nasty traps without revealing the card type.
 - **Spoofed identity** — pin someone else’s face on your marker and watch the table spiral.
-- **Live multiplayer** — create a room, invite friends, or jump in with bots.
-- **Play vs computer** — "Chơi với máy" on the Play page runs a whole game against 1–3 bots inside your browser tab, with no server connection needed for the game itself.
+- **Live multiplayer** (self-hosted server) — create a room, invite friends, or jump in with bots.
+- **Play vs computer** — a whole game against 1–3 bots runs inside your browser tab: [on the web](https://rune-race-solo.onrender.com), or "Chơi với máy" on the Play page of your own server.
 - **3D board** — watch every hop and Rune trigger unfold on a living board.
 
 ## How a match feels
 
-1. Join a lobby and pick your seat.
+1. Join a lobby and pick your seat, or choose how many bots to face.
 2. On your turn, draw Runes into your hand.
 3. Everyone who still holds placeable cards can drop markers at once.
 4. Roll the dice, move step by step, and pray you didn’t just walk into a Freeze.
@@ -61,7 +63,7 @@ Rune Race is running.
 
 Back up the whole data folder (`rune-race.db` **and** `auth-secret`). There is no email, so forgotten passwords are reset by the host: `pnpm reset-password <username>`. Full guide, all settings, backups and Docker details: [`docs/self-hosting.md`](./docs/self-hosting.md).
 
-**Play vs computer only, as a static site:** `pnpm build:solo` writes a site with no server, accounts or online rooms to `apps/web/dist-solo`. [`render.yaml`](./render.yaml) deploys it as a Render static site.
+**Play vs computer only, as a static site:** `pnpm build:solo` writes a site with no server, accounts or online rooms to `apps/web/dist-solo`. [`render.yaml`](./render.yaml) deploys it as a Render static site; that is what runs at [rune-race-solo.onrender.com](https://rune-race-solo.onrender.com).
 
 Development: `pnpm dev` (web on :5173 with hot reload, server on :3000).
 
@@ -96,7 +98,7 @@ Contact: [runerace.team@gmail.com](mailto:runerace.team@gmail.com)
 
 ## Disclaimer
 
-The original hosted instance (`rune-race.onrender.com`) is no longer maintained; this project is now meant to be run by whoever wants to play it.
+The original online instance (`rune-race.onrender.com`) has been shut down. Apart from the play-vs-computer site above, this project is now meant to be run by whoever wants to play it.
 
 This repository is provided **as-is**, without warranty of any kind. JJ & Co. is not responsible for availability, security, data handling, or behavior of any deployment built from this code. Whoever runs a server is responsible for the accounts and data stored on it.
 
