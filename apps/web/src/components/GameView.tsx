@@ -104,6 +104,8 @@ export type GameViewProps = {
   gameActionError?: string | null
   /** Show coin rewards. Off for games against the computer, which are not recorded anywhere. */
   coinsEnabled?: boolean
+  /** Replaces the warning shown when leaving an unfinished game through `onLeave`. */
+  leaveWarning?: string
 }
 
 export default function GameView({
@@ -130,6 +132,7 @@ export default function GameView({
   onChooseSwap,
   gameActionError = null,
   coinsEnabled = true,
+  leaveWarning,
 }: GameViewProps) {
   const navigate = useNavigate()
   const { active, progress } = useProgress()
@@ -1174,7 +1177,8 @@ export default function GameView({
   const exitConfirmMessage = onLeave
     ? finished
       ? `Bạn sẽ rời game và quay về ${exitDestinationLabel}.`
-      : `Bạn sẽ bỏ cuộc, rời phòng và quay về ${exitDestinationLabel}. Đối thủ có thể thắng nếu bạn thoát giữa chừng.`
+      : (leaveWarning ??
+        `Bạn sẽ bỏ cuộc, rời phòng và quay về ${exitDestinationLabel}. Đối thủ có thể thắng nếu bạn thoát giữa chừng.`)
     : finished
       ? `Quay về ${exitDestinationLabel}?`
       : `Rời game thử nghiệm và quay về ${exitDestinationLabel}.`

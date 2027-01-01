@@ -91,6 +91,7 @@ export default function LocalGamePage() {
       onChooseSwap={chooseSwap}
       gameActionError={error}
       coinsEnabled={false}
+      leaveWarning="Bạn sẽ bỏ ván đang chơi và quay về trang chơi. Ván này không được lưu lại."
       roomChat={
         <RoomChatPanel
           messages={chatMessages}
