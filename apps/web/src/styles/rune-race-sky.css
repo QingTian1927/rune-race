@@ -1396,6 +1396,7 @@ body.sky-phase-dawn .clouds-layer { opacity: 0.85; filter: brightness(0.9) satur
 
 .home-menu {
   display: flex;
+  flex-direction: column;
   align-items: center;
   min-height: min(58vh, 560px);
 }
@@ -1539,30 +1540,45 @@ body.sky-phase-dawn .clouds-layer { opacity: 0.85; filter: brightness(0.9) satur
   background: linear-gradient(160deg,#FF6B60,#D93025);
 }
 
-/* Fifth orb sits in the bottom-right corner, outside the diamond of the four main orbs. */
+/* Play-vs-computer orb sits in the middle of the diamond and carries its label inside. */
 .orb-solo {
-  right: 4%;
-  bottom: 4%;
+  top: 50%;
+  left: 50%;
+  --orb-transform: translate(-50%, -50%);
+  flex-direction: column;
+  gap: 4px;
   background: linear-gradient(160deg,#3FDCCB,#16978B);
+}
+
+.orb-solo span {
+  position: relative;
+  z-index: 1;
+  font-family: 'Be Vietnam Pro', sans-serif;
+  font-size: clamp(9px, 1.1vw, 11px);
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+}
+
+/* The label is already visible, so no hover tooltip. */
+.orb-solo::after {
+  content: none;
 }
 
 .guide-link {
   position: relative;
   z-index: 2;
-  width: clamp(96px, 16vw, 126px);
-  min-height: clamp(96px, 16vw, 126px);
-  border-radius: 50%;
+  margin-top: 16px;
+  border-radius: 999px;
   display: inline-flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
   text-decoration: none;
   color: #FFFFFF;
   background: linear-gradient(160deg, #A96CFF, #6B2FE8);
-  border: 4px solid rgba(255,255,255,0.24);
-  box-shadow: 0 8px 0 rgba(87,32,181,0.42), 0 14px 24px rgba(0,0,0,0.18);
-  gap: 4px;
-  padding: 10px;
+  border: 3px solid rgba(255,255,255,0.24);
+  box-shadow: 0 6px 0 rgba(87,32,181,0.42), 0 10px 20px rgba(0,0,0,0.18);
+  gap: 8px;
+  padding: 10px 22px;
 }
 
 .guide-link:hover,
@@ -1572,15 +1588,14 @@ body.sky-phase-dawn .clouds-layer { opacity: 0.85; filter: brightness(0.9) satur
 }
 
 .guide-link i {
-  font-size: clamp(18px, 2.8vw, 24px);
+  font-size: 18px;
   line-height: 1;
 }
 
 .guide-link span {
   font-family: 'Be Vietnam Pro', sans-serif;
-  font-size: clamp(9px, 1.1vw, 11px);
+  font-size: 13px;
   font-weight: 800;
-  text-align: center;
   text-shadow: 0 1px 2px rgba(0,0,0,0.2);
 }
 
@@ -1654,14 +1669,15 @@ body.sky-phase-dawn .clouds-layer { opacity: 0.85; filter: brightness(0.9) satur
     width: clamp(92px, 20vw, 112px);
   }
 
-  .guide-link {
-    width: clamp(92px, 20vw, 112px);
-    min-height: clamp(92px, 20vw, 112px);
-  }
-
   .menu-orb::after {
     font-size: 11px;
   }
+
+  /* Push the four outer orbs towards the diamond's corners so they clear the middle one. */
+  .orb-join { top: 8%; }
+  .orb-create { right: 8%; }
+  .orb-match { bottom: 8%; }
+  .orb-public { left: 8%; }
 
   .game-header {
     padding-top: 54px;

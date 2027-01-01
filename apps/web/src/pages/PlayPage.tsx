@@ -405,17 +405,16 @@ export default function PlayPage() {
             <button
               type="button"
               className="menu-orb orb-solo"
-              data-label="Chơi với máy"
-              aria-label="Chơi với máy"
               onClick={() => showHomeForm('solo')}
             >
               <i className="bi bi-robot" aria-hidden="true" />
+              <span>Chơi với máy</span>
             </button>
-            <Link className="guide-link" to="/guide" aria-label="Hướng dẫn chơi">
-              <i className="bi bi-question-circle-fill" aria-hidden="true" />
-              <span>Hướng dẫn chơi</span>
-            </Link>
           </div>
+          <Link className="guide-link" to="/guide">
+            <i className="bi bi-question-circle-fill" aria-hidden="true" />
+            <span>Hướng dẫn chơi</span>
+          </Link>
         </div>
 
         <div id="home-forms" className="home-forms">
