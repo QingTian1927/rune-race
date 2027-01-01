@@ -1,4 +1,4 @@
-# Render Blueprint for the solo-only site: play against the computer, entirely in the browser.
+# Render Blueprint for the solo-only site: the intro pages and play against the computer, all in the browser.
 # It is a static site: no server, no database, no secrets.
 # The full multiplayer server is self-hosted instead (docs/self-hosting.md).
 #
@@ -16,7 +16,7 @@ services:
       corepack pnpm@10.34.5 --filter @rune-race/bot-ai build &&
       corepack pnpm@10.34.5 --filter @rune-race/web build:solo
     staticPublishPath: apps/web/dist-solo
-    # /local and /guide are routes inside the app; serve it for any path that is not a file.
+    # Pages such as /play and /about are routes inside the app; serve it for any path that is not a file.
     routes:
       - type: rewrite
         source: /*

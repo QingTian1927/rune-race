@@ -114,13 +114,13 @@ Server chỉ nói HTTP. Để mở ra ngoài mạng nội bộ, đặt nó sau m
 
 ## Chỉ host chế độ chơi với máy (trang tĩnh)
 
-Ván chơi với máy chạy hoàn toàn trong trình duyệt, nên có thể host riêng nó thành một trang tĩnh: không server, không cơ sở dữ liệu, không tài khoản, không phòng online, không Xu.
+Ván chơi với máy chạy hoàn toàn trong trình duyệt, nên có thể host riêng nó thành một trang tĩnh: không server, không cơ sở dữ liệu, không tài khoản, không phòng online, không Xu. Trang vẫn giữ các trang giới thiệu (`/`, `/about`, `/guide`, `/privacy`, `/terms`) để lưu giữ dự án, còn trang chơi ở `/play`.
 
 ```bash
 pnpm build:solo
 ```
 
-Kết quả nằm ở `apps/web/dist-solo`. Host tĩnh nào cũng được, miễn là mọi đường dẫn không phải file đều trả về `index.html` (để tải lại `/local` và `/guide` không bị 404).
+Kết quả nằm ở `apps/web/dist-solo`. Host tĩnh nào cũng được, miễn là mọi đường dẫn không phải file đều trả về `index.html` (để tải lại `/play` hay `/about` không bị 404).
 
 Trên Render, [`render.yaml`](../render.yaml) đã khai báo sẵn dịch vụ `rune-race-solo`:
 
