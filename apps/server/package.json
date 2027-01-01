@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@fastify/cors": "^8.5.0",
+    "@fastify/rate-limit": "^9.1.0",
     "@fastify/static": "^7.0.4",
     "@rune-race/bot-ai": "workspace:*",
     "@rune-race/game-engine": "workspace:*",

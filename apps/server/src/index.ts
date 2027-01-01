@@ -14,7 +14,7 @@ import { MatchmakingQueue, registerMatchmakingRoutes } from './http/matchmaking'
 import { registerProfileRoutes } from './http/profile'
 import { registerShopRoutes } from './http/shop'
 import { registerPlayerRoutes } from './http/player'
-import { registerAuthRoutes } from './http/auth'
+import { registerAuthRoutes, registerRouteRateLimit } from './http/auth'
 import { closeStorage, getStorage, resolveDataDir } from './storage'
 import { hasWebBuild, registerWebApp, resolveWebDist } from './http/web-app'
 import { listLanUrls } from './lib/network-addresses'
@@ -66,7 +66,6 @@ registerMatchmakingRoutes(fastify, matchmaking)
 registerProfileRoutes(fastify)
 registerShopRoutes(fastify)
 registerPlayerRoutes(fastify)
-registerAuthRoutes(fastify)
 registerHealthRoutes(fastify, {
   io,
   lobbyStore,
@@ -115,6 +114,8 @@ const start = async () => {
     if (corsOrigins !== true) {
       fastify.log.info({ corsOrigins }, 'CORS allowed origins')
     }
+    await registerRouteRateLimit(fastify)
+    registerAuthRoutes(fastify)
     const webDist = resolveWebDist()
     const servesWeb = hasWebBuild(webDist)
     if (servesWeb) {

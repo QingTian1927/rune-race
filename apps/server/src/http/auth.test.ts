@@ -5,7 +5,13 @@ import { getAuthSecret } from '../lib/auth-secret'
 import { createRateLimiter } from '../lib/rate-limit'
 import { LobbyStore } from '../lobby/lobby-store'
 import { getStorage } from '../storage'
-import { createAuthRateLimits, registerAuthRoutes, type AuthRateLimits, type AuthSession } from './auth'
+import {
+  createAuthRateLimits,
+  registerAuthRoutes,
+  registerRouteRateLimit,
+  type AuthRateLimits,
+  type AuthSession,
+} from './auth'
 import { registerProfileRoutes } from './profile'
 import { registerRoomRoutes } from './rooms'
 import { registerShopRoutes } from './shop'
@@ -16,6 +22,7 @@ let lobbyStore: LobbyStore
 async function buildApp(limits: AuthRateLimits = createAuthRateLimits()) {
   app = Fastify()
   lobbyStore = new LobbyStore()
+  await registerRouteRateLimit(app)
   registerAuthRoutes(app, limits)
   registerProfileRoutes(app)
   registerShopRoutes(app)
@@ -163,6 +170,26 @@ describe('register / login / me', () => {
     expect((await attempt()).statusCode).toBe(401)
     expect((await attempt()).statusCode).toBe(401)
     expect((await attempt()).statusCode).toBe(429)
+  })
+})
+
+describe('per-IP route limits', () => {
+  it.each([
+    ['GET', '/api/auth/me', 120],
+    ['POST', '/api/auth/login', 30],
+    ['PATCH', '/api/auth/password', 30],
+    ['POST', '/api/auth/link-anon', 30],
+  ] as const)('%s %s answers 429 after %i requests a minute', async (method, url, max) => {
+    // A new username each time, so the per-account login limit stays out of the way.
+    const hit = (i: number) =>
+      app.inject({ method, url, payload: method === 'GET' ? undefined : { username: `user${i}`, password: 'x' } })
+
+    for (let i = 0; i < max; i++) expect((await hit(i)).statusCode).toBe(401)
+
+    const blocked = await hit(max)
+    expect(blocked.statusCode).toBe(429)
+    expect(blocked.json()).toMatchObject({ code: 'RATE_LIMITED', error: 'Too many requests, try again later' })
+    expect(Number(blocked.headers['retry-after'])).toBeGreaterThan(0)
   })
 })
 

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import rateLimit from '@fastify/rate-limit'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import {
   authenticateAccessToken,
@@ -79,7 +80,6 @@ function passwordProblem(password: unknown): string | null {
 export type AuthRateLimits = {
   guest: RateLimiter
   register: RateLimiter
-  login: RateLimiter
   loginPerAccount: RateLimiter
 }
 
@@ -88,7 +88,6 @@ export function createAuthRateLimits(): AuthRateLimits {
   return {
     guest: createRateLimiter({ max: 30, windowMs: minute }),
     register: createRateLimiter({ max: 10, windowMs: minute }),
-    login: createRateLimiter({ max: 30, windowMs: minute }),
     loginPerAccount: createRateLimiter({ max: 8, windowMs: minute }),
   }
 }
@@ -102,10 +101,28 @@ function limited(reply: FastifyReply, limiter: RateLimiter, key: string): boolea
   return true
 }
 
+/**
+ * Enables the per-IP limits that routes declare in their `config.rateLimit`. The plugin attaches to
+ * routes as they are declared, so await this before `registerAuthRoutes`.
+ */
+export async function registerRouteRateLimit(fastify: FastifyInstance): Promise<void> {
+  await fastify.register(rateLimit, {
+    global: false,
+    errorResponseBuilder: () => ({
+      statusCode: 429,
+      error: 'Too many requests, try again later',
+      code: 'RATE_LIMITED',
+    }),
+  })
+}
+
 export function registerAuthRoutes(
   fastify: FastifyInstance,
   limits: AuthRateLimits = createAuthRateLimits(),
 ): void {
+  // Without the plugin the route limits below would be silently ignored.
+  if (!fastify.hasDecorator('rateLimit')) throw new Error('Call registerRouteRateLimit first')
+
   /** Creates a guest (no password). Called again with a valid token it just returns that account. */
   fastify.post('/api/auth/guest', async (request, reply) => {
     const existing = getAuthUser(request)
@@ -172,12 +189,11 @@ export function registerAuthRoutes(
     return reply.status(201).send(toSession(user))
   })
 
-  fastify.post('/api/auth/login', async (request, reply) => {
+  fastify.post('/api/auth/login', { config: { rateLimit: { max: 30, timeWindow: 60_000 } } }, async (request, reply) => {
     const body = (request.body ?? {}) as Record<string, unknown>
     const username = typeof body.username === 'string' ? body.username.trim() : ''
     const password = typeof body.password === 'string' ? body.password : ''
-    // Per IP, and per account so one account cannot be brute-forced from many addresses.
-    if (limited(reply, limits.login, request.ip)) return
+    // Per IP (route config), and per account so one account cannot be brute-forced from many addresses.
     if (limited(reply, limits.loginPerAccount, username.toLowerCase())) return
 
     const invalid = () => reject(reply, 401, 'INVALID_CREDENTIALS', 'Wrong username or password')
@@ -199,13 +215,14 @@ export function registerAuthRoutes(
   })
 
   /** Returns the current account with a freshly signed token (keeps registered sessions alive). */
-  fastify.get('/api/auth/me', async (request, reply) => {
+  // Generous: every page load calls this, and players on one network can share an address.
+  fastify.get('/api/auth/me', { config: { rateLimit: { max: 120, timeWindow: 60_000 } } }, async (request, reply) => {
     const user = await requireAuthUser(request, reply)
     if (!user) return
     return toSession(user)
   })
 
-  fastify.patch('/api/auth/password', async (request, reply) => {
+  fastify.patch('/api/auth/password', { config: { rateLimit: { max: 30, timeWindow: 60_000 } } }, async (request, reply) => {
     const user = await requireAuthUser(request, reply)
     if (!user) return
     if (!isRegisteredUser(user)) {
@@ -239,7 +256,7 @@ export function registerAuthRoutes(
    * After logging into an existing account on a device that already has a guest session:
    * folds that guest into the account. The guest is proven with its own token, never by its (public) id.
    */
-  fastify.post('/api/auth/link-anon', async (request: FastifyRequest, reply) => {
+  fastify.post('/api/auth/link-anon', { config: { rateLimit: { max: 30, timeWindow: 60_000 } } }, async (request: FastifyRequest, reply) => {
     const user = await requireAuthUser(request, reply)
     if (!user) return
     if (!isRegisteredUser(user)) {
