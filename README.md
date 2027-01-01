@@ -61,6 +61,8 @@ Rune Race is running.
 
 Back up the whole data folder (`rune-race.db` **and** `auth-secret`). There is no email, so forgotten passwords are reset by the host: `pnpm reset-password <username>`. Full guide, all settings, backups and Docker details: [`docs/self-hosting.md`](./docs/self-hosting.md).
 
+**Play vs computer only, as a static site:** `pnpm build:solo` writes a site with no server, accounts or online rooms to `apps/web/dist-solo`. [`render.yaml`](./render.yaml) deploys it as a Render static site.
+
 Development: `pnpm dev` (web on :5173 with hot reload, server on :3000).
 
 ## Monorepo layout

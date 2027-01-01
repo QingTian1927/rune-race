@@ -112,6 +112,21 @@ Chạy được khi server đang bật. Các phiên đăng nhập cũ của tài
 
 Server chỉ nói HTTP. Để mở ra ngoài mạng nội bộ, đặt nó sau một reverse proxy có HTTPS (Caddy, Cloudflare Tunnel, Tailscale Funnel...) và đặt `TRUST_PROXY=true`. Đừng mở cổng 3000 thẳng ra Internet: mật khẩu và token sẽ đi không mã hóa.
 
+## Chỉ host chế độ chơi với máy (trang tĩnh)
+
+Ván chơi với máy chạy hoàn toàn trong trình duyệt, nên có thể host riêng nó thành một trang tĩnh: không server, không cơ sở dữ liệu, không tài khoản, không phòng online, không Xu.
+
+```bash
+pnpm build:solo
+```
+
+Kết quả nằm ở `apps/web/dist-solo`. Host tĩnh nào cũng được, miễn là mọi đường dẫn không phải file đều trả về `index.html` (để tải lại `/local` và `/guide` không bị 404).
+
+Trên Render, [`render.yaml`](../render.yaml) đã khai báo sẵn dịch vụ `rune-race-solo`:
+
+1. Push nhánh có file này lên GitHub.
+2. Render Dashboard → **New** → **Blueprint** → chọn repo và đúng nhánh đó.
+
 ## Chế độ phát triển
 
 `pnpm dev` chạy server (tsx watch) cùng Vite (cổng 5173, proxy `/api` và `/socket.io` sang server). `pnpm dev:host` cho phép thiết bị khác trong LAN vào bản dev.
