@@ -13,3 +13,4 @@ export {
   type LocalGameListener,
   type LocalGameOptions,
 } from './local/local-game.js'
+export { LOCAL_CHAT_NOTICE, type LocalChatListener } from './local/local-chat.js'

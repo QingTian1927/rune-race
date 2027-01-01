@@ -3,6 +3,7 @@ import {
   PLAYER_COLORS,
   buildClientGameSnapshot,
   type BotProfile,
+  type ChatMessage,
   type ClientGameSnapshot,
   type GameEvent,
   type GameState,
@@ -29,6 +30,7 @@ import { decideNextAction, getActionDelayMs, getAnimationPaddingMs } from '../de
 import { randomBotName } from '../names.js'
 import { pickBotProfile } from '../profile.js'
 import type { BotAction, Rng } from '../types.js'
+import { LocalChat, type LocalChatListener } from './local-chat.js'
 
 /**
  * A whole game against bots that runs inside the caller's process (the browser tab): no server,
@@ -81,6 +83,7 @@ export class LocalGame {
 
   private state: GameState
   private readonly bots: BotSeat[]
+  private readonly chat: LocalChat
   private readonly rng: Rng
   private readonly now: () => number
   private readonly listeners = new Set<LocalGameListener>()
@@ -123,6 +126,14 @@ export class LocalGame {
       firstPlayerId: players[Math.floor(this.rng() * players.length)]!.id,
       runesEnabled: options.runesEnabled,
     })
+
+    this.chat = new LocalChat({
+      gameId: this.gameId,
+      bots: this.bots,
+      rng: this.rng,
+      now: this.now,
+      getState: () => this.state,
+    })
   }
 
   /** Latest snapshot for the human, carrying the full event history (like a client joining mid-game). */
@@ -142,12 +153,28 @@ export class LocalGame {
     }
   }
 
+  getChatMessages(): ChatMessage[] {
+    return this.chat.getMessages()
+  }
+
+  /** The listener gets the whole chat history every time a message is added. */
+  subscribeChat(listener: LocalChatListener): () => void {
+    return this.chat.subscribe(listener)
+  }
+
+  /** A chat line from the human. Also allowed after the game has finished. */
+  sendChat(text: string): void {
+    if (this.stopped) return
+    this.chat.send(this.humanId, text)
+  }
+
   /** Starts the clock and lets the bots act. Idempotent. */
   start(): void {
     if (this.started || this.stopped) return
     this.started = true
     this.syncTurnTimeout()
     this.tickTimer = setInterval(() => this.tick(), TICK_INTERVAL_MS)
+    this.chat.onGameStart()
     this.scheduleBots(this.state.events)
   }
 
@@ -155,6 +182,7 @@ export class LocalGame {
   stop(): void {
     this.stopped = true
     this.clearTimers()
+    this.chat.stop()
     this.listeners.clear()
   }
 
@@ -224,9 +252,12 @@ export class LocalGame {
     for (const listener of [...this.listeners]) listener(snapshot)
 
     if (this.stopped) return
+    if (this.started) this.chat.onEvents(events)
     if (state.status === 'finished') {
+      // Chat timers stay alive so the bots can still say gg.
       this.turnTimeout = null
       this.clearTimers()
+      if (this.started) this.chat.onGameFinished()
       return
     }
     if (this.started) this.scheduleBots(events)

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { BOT_PLAYER_ID_PREFIX, type ClientGameSnapshot } from '@rune-race/shared'
 import { decideNextAction } from '../decide.js'
 import type { BotAction } from '../types.js'
+import { LOCAL_CHAT_NOTICE } from './local-chat.js'
 import { LocalGame } from './local-game.js'
 
 function mulberry32(seed: number) {
@@ -102,6 +103,44 @@ describe('LocalGame setup', () => {
   })
 })
 
+describe('LocalGame chat', () => {
+  it('opens with a notice saying the chat is pretend', () => {
+    const [first, ...rest] = createGame().getChatMessages()
+    expect(first).toMatchObject({ kind: 'system', text: LOCAL_CHAT_NOTICE })
+    expect(rest).toHaveLength(0)
+  })
+
+  it('shows the human line at once and lets exactly one bot answer it', () => {
+    const game = createGame()
+    let latest = game.getChatMessages()
+    game.subscribeChat((messages) => {
+      latest = messages
+    })
+
+    game.sendChat('  chào mọi người  ')
+    game.sendChat('có ai không?')
+    expect(latest.slice(1).map((m) => m.text)).toEqual(['chào mọi người', 'có ai không?'])
+    expect(latest[1]).toMatchObject({ playerId: HUMAN, playerName: 'Dũng', playerColor: 'red' })
+
+    vi.advanceTimersByTime(5_000)
+    expect(latest).toHaveLength(4)
+    expect(latest[3]?.playerId.startsWith(BOT_PLAYER_ID_PREFIX)).toBe(true)
+    game.stop()
+  })
+
+  it('ignores blank lines and says nothing once stopped', () => {
+    const game = createGame()
+    game.sendChat('   ')
+    expect(game.getChatMessages()).toHaveLength(1)
+
+    game.sendChat('hi')
+    game.stop()
+    expect(vi.getTimerCount()).toBe(0)
+    game.sendChat('còn đó không')
+    expect(game.getChatMessages()).toHaveLength(2)
+  })
+})
+
 describe('LocalGame play', () => {
   it('lets the bots act and rolls for an idle human after the turn timeout', () => {
     const game = createGame({ botCount: 1 })
@@ -179,7 +218,10 @@ describe('LocalGame play', () => {
       expect(state.status).toBe('finished')
       expect(state.winnerId).toBeDefined()
       expect(finalSnapshot).not.toBeNull()
+      // Only the bots' closing chat lines may still be pending; after them the game is silent.
+      vi.advanceTimersByTime(10_000)
       expect(vi.getTimerCount()).toBe(0)
+      expect(game.getChatMessages().some((m) => m.playerId.startsWith(BOT_PLAYER_ID_PREFIX))).toBe(true)
       game.stop()
     }, 120_000)
   }

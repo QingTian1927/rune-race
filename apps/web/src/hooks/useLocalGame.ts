@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { LocalGame } from '@rune-race/bot-ai'
-import type { ClientGameSnapshot, RuneCardType, RuneClientView } from '@rune-race/shared'
+import type {
+  ChatMessage,
+  ClientGameSnapshot,
+  RuneCardType,
+  RuneClientView,
+} from '@rune-race/shared'
 import { usePresentationGameState } from './usePresentationGameState'
 
 export type LocalGameConfig = {
@@ -19,6 +24,7 @@ export type LocalGameConfig = {
 export function useLocalGame(config: LocalGameConfig | null) {
   const [error, setError] = useState<string | null>(null)
   const [runeView, setRuneView] = useState<RuneClientView | null>(null)
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([])
   const { displayState, isPresentingDice, rollTrigger, applyAuthoritativeState } =
     usePresentationGameState()
   const gameRef = useRef<LocalGame | null>(null)
@@ -43,10 +49,13 @@ export function useLocalGame(config: LocalGameConfig | null) {
     // The first snapshot carries the full event history, so the presentation hook shows it at once.
     apply(game.getSnapshot())
     const unsubscribe = game.subscribe(apply)
+    setChatMessages(game.getChatMessages())
+    const unsubscribeChat = game.subscribeChat(setChatMessages)
     game.start()
 
     return () => {
       unsubscribe()
+      unsubscribeChat()
       game.stop()
       if (gameRef.current === game) gameRef.current = null
     }
@@ -63,6 +72,8 @@ export function useLocalGame(config: LocalGameConfig | null) {
       setError(e instanceof Error ? e.message : 'Không thực hiện được thao tác')
     }
   }, [])
+
+  const sendChat = useCallback((text: string) => gameRef.current?.sendChat(text), [])
 
   const roll = useCallback(() => {
     if (isPresentingDice) return
@@ -121,5 +132,7 @@ export function useLocalGame(config: LocalGameConfig | null) {
     useLeaveStable,
     selectHonestyReward,
     chooseSwap,
+    chatMessages,
+    sendChat,
   }
 }

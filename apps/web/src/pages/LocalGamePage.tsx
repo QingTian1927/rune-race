@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { RoomChatPanel } from '../components/chat/RoomChatPanel'
 import GameView from '../components/GameView'
 import { useLocalGame } from '../hooks/useLocalGame'
 import { usePlayerIdentity } from '../hooks/usePlayerIdentity'
@@ -52,6 +53,8 @@ export default function LocalGamePage() {
     selectHonestyReward,
     chooseSwap,
     isPresentingDice,
+    chatMessages,
+    sendChat,
   } = useLocalGame(config)
 
   const handleLeave = useCallback(() => navigate('/play'), [navigate])
@@ -88,6 +91,15 @@ export default function LocalGamePage() {
       onChooseSwap={chooseSwap}
       gameActionError={error}
       coinsEnabled={false}
+      roomChat={
+        <RoomChatPanel
+          messages={chatMessages}
+          localPlayerId={playerId}
+          onSend={sendChat}
+          sendError={null}
+          placement="game"
+        />
+      }
     />
   )
 }

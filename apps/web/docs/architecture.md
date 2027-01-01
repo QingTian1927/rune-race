@@ -158,6 +158,8 @@ Game against the computer with no server: creates a `LocalGame` (from `@rune-rac
 
 `LocalGame` stands in for the server's `GameStore` + `BotManager` for one game: authoritative state, bot driver, turn timeouts (auto-roll after 10 s, auto-move after 20 s) and the rune placement tick. Settings live in the URL (`lib/localGamePath.ts`); reloading starts a fresh game.
 
+The chat panel in this mode is pretend (`LocalChat` in `bot-ai`): bots comment on game events with the server's phrase pools and answer the human with a canned line. Nothing leaves the tab.
+
 ### `useRoomChat(lobbyId, playerId, authToken?)`
 
 Lobby-scoped chat: `chat:sync_request` on connect, listens for `chat:history` / `chat:message`, emits `chat:send`.

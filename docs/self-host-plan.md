@@ -198,7 +198,7 @@ Trước đây trang tải phông chữ từ Google Fonts và biểu tượng t�
 - [x] `apps/web` thêm phụ thuộc `@rune-race/bot-ai`; `tsconfig` của `bot-ai` thêm `lib: DOM` (cho kiểu `setTimeout`).
 - [x] **Test**: 10 test mới cho `LocalGame` (dùng fake timer): dựng ván, số bot hợp lệ, bot tự chơi và tự tung xúc xắc thay người chơi đang treo, lệnh sai bị từ chối, subscriber nhận snapshot tăng dần, `stop()` dọn hết timer, và **chơi trọn một ván tới `finished`** ở cả chế độ cổ điển và rune. bot-ai 19 test xanh; `pnpm type-check` sạch; `pnpm build:app` thành công; test server 105 và game-engine 92 vẫn xanh.
 - [x] **Thử trên trình duyệt** (dev server): hình tròn mới + form hiển thị đúng; ván 3 bot có Rune: bot đặt rune, đếm ngược giai đoạn đặt chạy, lượt xoay vòng; ván cổ điển 1 bot: bot đi trước, tới lượt mình hiện nút "Tung xúc xắc" cùng đếm ngược "Tự tung sau 8s", bấm tung thì xúc xắc chạy và lượt sang bot.
-- Giới hạn: tôi chưa chơi tay trọn một ván trên trình duyệt (bằng chứng cho ván trọn vẹn là test). Ván chơi với máy vẫn gọi `/api/players/<id>/cosmetics` để lấy skin nhà đang dùng (thất bại thì dùng skin mặc định). Bot không chat trong chế độ này (không có khung chat). Tab bị ẩn thì trình duyệt làm chậm timer nên ván chậm lại.
+- Giới hạn: tôi chưa chơi tay trọn một ván trên trình duyệt (bằng chứng cho ván trọn vẹn là test). Ván chơi với máy vẫn gọi `/api/players/<id>/cosmetics` để lấy skin nhà đang dùng (thất bại thì dùng skin mặc định). Khung chat trong chế độ này là giả lập (thêm sau: `LocalChat`): bot bình luận theo diễn biến ván và trả lời bằng câu soạn sẵn, không gửi gì ra ngoài. Tab bị ẩn thì trình duyệt làm chậm timer nên ván chậm lại.
 
 ## 4. Rủi ro và lưu ý
 
